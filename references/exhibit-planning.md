@@ -19,6 +19,7 @@ Use `references/content-density.md` as the default quality bar. Unless the user 
 | Benchmark | The actual comparable entity, value, range or threshold, including its source |
 | Analysis method | Trend, bridge, benchmark, decomposition, scoring, sensitivity, scenario or synthesis |
 | Primary exhibit | The chart, table or analytical visual that proves the title |
+| Visual | Registered `layout_id`, `primary_exhibit_kind` and `focal_region` from `references/visual-system.md` |
 | Insight annotations | Two to four implications to call out directly on the exhibit |
 | Decision implication | What this means for the audience's decision or next action |
 | Data source | Source, retrieval date, calculation basis or explicit `team assumption` |
@@ -31,6 +32,9 @@ Use `references/content-density.md` as the default quality bar. Unless the user 
 `Comparison basis` and `Benchmark` are deliberately separate. `Comparison basis` describes the method, such as peer comparison. `Benchmark` identifies the actual comparator and value, such as `peer median = 35%, derived from Peer A/B/C FY2025 filings`.
 
 ## Recommended YAML structure
+
+The deck-level mapping must set `visual_contract_version: 2`, `delivery_mode`
+and `visual_profile`. Each item under `pages` follows this page schema:
 
 ```yaml
 page: 5
@@ -64,6 +68,10 @@ benchmark:
   source: peer filings and team calculation
 analysis_method: variance_bridge
 primary_exhibit: margin bridge plus five-year peer benchmark
+visual:
+  layout_id: chart_rail
+  primary_exhibit_kind: waterfall
+  focal_region: primary
 insight_annotations:
   - mix shift explains roughly half of the gap
   - delivery cost remains structurally above peer median
@@ -180,5 +188,6 @@ A page brief is ready for production only when:
 7. the decision implication is explicit;
 8. detailed backup has an appendix destination where needed;
 9. unresolved gaps are empty or approved as visible assumptions.
+10. the visual mapping names a registered layout, an allowed primary exhibit kind and an existing focal region.
 
 Covers, section dividers and explicitly requested conceptual-framework pages are exempt from numeric minimums, but not from storyline relevance. Explicit framework pages should remain within the deck-level limit defined in `references/content-density.md`.

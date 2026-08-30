@@ -14,6 +14,14 @@ from typing import Any
 import yaml
 from pptx import Presentation
 
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scripts.component_meta import parse_shape_tag, shape_bounds, union_bounds
+from scripts.layout_engine import LayoutEngine
+from scripts.theme import DEFAULT_THEME, DeckTheme, ThemeError, apply_visual_profile
+
 SLIDE_W_CM = 33.87
 SLIDE_H_CM = 19.05
 EMU_PER_CM = 360000
@@ -105,6 +113,13 @@ def has_cjk(text: str) -> bool:
 
 
 def first_top_shape(slide: Any) -> Any | None:
+    tagged_titles = [
+        shape for shape in slide.shapes
+        if parse_shape_tag(getattr(shape, "name", "")).get("role") == "action"
+        and shape_text(shape)
+    ]
+    if tagged_titles:
+        return sorted(tagged_titles, key=lambda shape: (cm(shape.top), cm(shape.left)))[0]
     candidates = []
     for shape in slide.shapes:
         text = shape_text(shape)
@@ -620,11 +635,260 @@ def run_text_overlap_scan(slide: Any, slide_num: int) -> list[Finding]:
     return findings
 
 
+def _visual_contract_enabled(meta: dict[str, Any]) -> bool:
+    return meta.get("visual_contract_version") == 2
+
+
+def _explicit_xml_tokens(path: Path) -> tuple[set[str], set[float]]:
+    """Return explicit RGB colors and font sizes from slides and native charts."""
+    colors: set[str] = set()
+    sizes: set[float] = set()
+    with zipfile.ZipFile(path) as archive:
+        for name in archive.namelist():
+            relevant = (
+                name.startswith("ppt/slides/slide")
+                or name.startswith("ppt/charts/chart")
+            ) and name.endswith(".xml")
+            if not relevant:
+                continue
+            xml = archive.read(name).decode("utf-8", errors="ignore")
+            colors.update(
+                value.upper()
+                for value in re.findall(r'<a:srgbClr\b[^>]*\bval="([0-9A-Fa-f]{6})"', xml)
+            )
+            sizes.update(
+                round(int(value) / 100.0, 2)
+                for value in re.findall(
+                    r'<a:(?:rPr|defRPr|endParaRPr)\b[^>]*\bsz="(\d+)"',
+                    xml,
+                )
+            )
+    return colors, sizes
+
+
+def run_visual_token_scan(
+    path: Path,
+    delivery_mode: str,
+    *,
+    include_map_palette: bool = False,
+    theme: DeckTheme = DEFAULT_THEME,
+) -> list[Finding]:
+    findings: list[Finding] = []
+    colors, sizes = _explicit_xml_tokens(path)
+    allowed_colors = theme.palette(include_map=include_map_palette)
+    unknown_colors = sorted(colors - allowed_colors)
+    if unknown_colors:
+        findings.append(Finding(
+            "error", None, "palette",
+            "Explicit colors outside the semantic palette: " + ", ".join(f"#{value}" for value in unknown_colors),
+        ))
+    if len(colors) > 12 and not include_map_palette:
+        findings.append(Finding(
+            "error", None, "palette",
+            f"Deck uses {len(colors)} explicit colors; visual contract maximum is 12",
+        ))
+
+    allowed_sizes = theme.allowed_type_sizes(delivery_mode)
+    unknown_sizes = sorted(
+        value for value in sizes
+        if not any(abs(value - allowed) < 0.01 for allowed in allowed_sizes)
+    )
+    if unknown_sizes:
+        findings.append(Finding(
+            "error", None, "type_scale",
+            "Explicit font sizes outside the semantic type scale: "
+            + ", ".join(f"{value:g}pt" for value in unknown_sizes),
+        ))
+    if len(sizes) > 11:
+        findings.append(Finding(
+            "error", None, "type_scale",
+            f"Deck uses {len(sizes)} explicit font sizes; visual contract maximum is 11",
+        ))
+    return findings
+
+
+def run_chart_axis_id_scan(path: Path) -> list[Finding]:
+    """Reject signed or broken axis identifiers that strict Office parsers reject."""
+    findings: list[Finding] = []
+    with zipfile.ZipFile(path) as archive:
+        for name in sorted(archive.namelist()):
+            if not name.startswith("ppt/charts/chart") or not name.endswith(".xml"):
+                continue
+            xml = archive.read(name).decode("utf-8", errors="ignore")
+            axis_ids = {
+                int(value)
+                for value in re.findall(r'<c:axId\b[^>]*\bval="(-?\d+)"', xml)
+            }
+            cross_ids = {
+                int(value)
+                for value in re.findall(r'<c:crossAx\b[^>]*\bval="(-?\d+)"', xml)
+            }
+            invalid = sorted(
+                value for value in axis_ids | cross_ids
+                if value < 0 or value > 2 ** 32 - 1
+            )
+            if invalid:
+                findings.append(Finding(
+                    "error", None, "chart_axis_id",
+                    f"{name} contains invalid UInt32 axis IDs: {', '.join(str(value) for value in invalid)}",
+                ))
+            dangling = sorted(value for value in cross_ids if value not in axis_ids)
+            if dangling:
+                findings.append(Finding(
+                    "error", None, "chart_axis_id",
+                    f"{name} cross-axis references do not resolve: {', '.join(str(value) for value in dangling)}",
+                ))
+    return findings
+
+
+def _component_groups(slide: Any) -> dict[tuple[str, str, str], list[Any]]:
+    groups: dict[tuple[str, str, str], list[Any]] = {}
+    for shape in slide.shapes:
+        tag = parse_shape_tag(getattr(shape, "name", ""))
+        if not tag:
+            continue
+        key = (tag.get("kind", ""), tag.get("role", ""), tag.get("id", ""))
+        groups.setdefault(key, []).append(shape)
+    return groups
+
+
+def run_visual_contract(
+    prs: Presentation,
+    meta: dict[str, Any],
+    briefs: dict[int, dict[str, Any]],
+    theme: DeckTheme = DEFAULT_THEME,
+) -> list[Finding]:
+    if not _visual_contract_enabled(meta):
+        return []
+    findings: list[Finding] = []
+    try:
+        delivery_mode = theme.normalize_delivery_mode(meta.get("delivery_mode"))
+    except ThemeError as exc:
+        return [Finding("error", None, "delivery_mode", str(exc))]
+    engine = LayoutEngine(theme, delivery_mode)
+    max_cards = theme.max_core_cards(delivery_mode)
+
+    for slide_num, slide in enumerate(prs.slides, start=1):
+        brief = briefs.get(slide_num)
+        if brief is None:
+            findings.append(Finding(
+                "error", slide_num, "visual_contract",
+                "Visual contract v2 requires a matching page brief",
+            ))
+            continue
+        visual = brief.get("visual")
+        if not isinstance(visual, dict):
+            findings.append(Finding("error", slide_num, "visual_contract", "Missing visual mapping in page brief"))
+            continue
+        layout_id = str(visual.get("layout_id", "")).strip()
+        primary_kind = str(visual.get("primary_exhibit_kind", "")).strip()
+        focal_region = str(visual.get("focal_region", "primary")).strip()
+        try:
+            spec = engine.get(layout_id, bool(brief.get("kicker")))
+            target = spec.region(focal_region)
+        except (KeyError, ThemeError) as exc:
+            findings.append(Finding("error", slide_num, "layout_contract", str(exc)))
+            continue
+
+        groups = _component_groups(slide)
+        title_shapes = [
+            shape for shape in slide.shapes
+            if (tag := parse_shape_tag(getattr(shape, "name", ""))).get("role") == "action"
+            and tag.get("kind") == "title"
+        ]
+        if layout_id != "cover":
+            if len(title_shapes) != 1:
+                findings.append(Finding(
+                    "error", slide_num, "grid_alignment",
+                    f"Expected one tagged action title, found {len(title_shapes)}",
+                ))
+            else:
+                title_tag = parse_shape_tag(title_shapes[0].name)
+                if title_tag.get("layout") != layout_id:
+                    findings.append(Finding(
+                        "error", slide_num, "layout_contract",
+                        f"Action title is tagged for '{title_tag.get('layout')}', expected '{layout_id}'",
+                    ))
+                title_box = shape_bounds(title_shapes[0])
+                expected_title = spec.region("title")
+                deltas = (
+                    abs(title_box.x - expected_title.x),
+                    abs(title_box.y - expected_title.y),
+                    abs(title_box.w - expected_title.w),
+                    abs(title_box.h - expected_title.h),
+                )
+                if max(deltas) > 0.08:
+                    findings.append(Finding(
+                        "error", slide_num, "grid_alignment",
+                        "Action title does not match the registered title region",
+                    ))
+
+        primary_groups = [
+            shapes for (kind, role, _component_id), shapes in groups.items()
+            if kind == primary_kind and role == "primary"
+        ]
+        if not primary_groups:
+            findings.append(Finding(
+                "error", slide_num, "exhibit_presence",
+                f"Missing tagged primary exhibit of kind '{primary_kind}'",
+            ))
+        elif layout_id != "cover":
+            combined = [shape for group in primary_groups for shape in group]
+            actual = union_bounds(combined)
+            if not target.contains(actual, tolerance=0.25):
+                findings.append(Finding(
+                    "error", slide_num, "geometry_consistency",
+                    f"Primary '{primary_kind}' exceeds focal region '{focal_region}' "
+                    f"({actual.x:.2f},{actual.y:.2f},{actual.w:.2f},{actual.h:.2f} cm)",
+                ))
+
+        card_ids = {
+            component_id for (kind, _role, component_id) in groups
+            if kind == "card" and component_id
+        }
+        if card_ids and len(card_ids) > max_cards and not is_density_exempt(brief):
+            findings.append(Finding(
+                "error", slide_num, "card_budget",
+                f"Page uses {len(card_ids)} cards; delivery mode '{delivery_mode}' allows {max_cards}",
+            ))
+
+        footer_shapes = [
+            shape for shape in slide.shapes
+            if parse_shape_tag(getattr(shape, "name", "")).get("kind") == "footer"
+        ]
+        expected_footer_y = float(theme.grid["footer_y_cm"])
+        if any(abs(shape_bounds(shape).y - expected_footer_y) > 0.08 for shape in footer_shapes):
+            findings.append(Finding(
+                "error", slide_num, "vertical_rhythm",
+                "Footer elements do not align to the registered footer baseline",
+            ))
+
+        for shapes in groups.values():
+            layouts = {
+                parse_shape_tag(getattr(shape, "name", "")).get("layout")
+                for shape in shapes
+                if parse_shape_tag(getattr(shape, "name", "")).get("layout")
+            }
+            if layouts and layouts != {layout_id}:
+                findings.append(Finding(
+                    "error", slide_num, "layout_contract",
+                    f"Component metadata references layouts {sorted(layouts)}, expected '{layout_id}'",
+                ))
+                break
+    return findings
+
+
 def run_qa(path: Path, facts_path: Path | None = None, briefs_path: Path | None = None) -> list[Finding]:
     prs = Presentation(str(path))
     facts = load_facts(facts_path)
     briefs_meta, briefs = load_briefs(briefs_path)
     findings: list[Finding] = []
+    visual_theme = DEFAULT_THEME
+    if _visual_contract_enabled(briefs_meta):
+        try:
+            visual_theme = apply_visual_profile(DEFAULT_THEME, str(briefs_meta.get("visual_profile", "")))
+        except ThemeError as exc:
+            findings.append(Finding("error", None, "visual_profile", str(exc)))
 
     if not has_font_xml(path, "Arial"):
         findings.append(Finding("error", None, "font_xml", "Missing Arial font in slide XML"))
@@ -665,6 +929,24 @@ def run_qa(path: Path, facts_path: Path | None = None, briefs_path: Path | None 
 
     findings.extend(run_fact_consistency(prs, facts))
     findings.extend(run_data_density(prs, facts, briefs_meta, briefs))
+    findings.extend(run_chart_axis_id_scan(path))
+    findings.extend(run_visual_contract(prs, briefs_meta, briefs, visual_theme))
+    if _visual_contract_enabled(briefs_meta):
+        try:
+            delivery_mode = visual_theme.normalize_delivery_mode(briefs_meta.get("delivery_mode"))
+        except ThemeError:
+            delivery_mode = visual_theme.default_delivery_mode
+        include_map = any(
+            isinstance(brief.get("visual"), dict)
+            and brief["visual"].get("primary_exhibit_kind") == "qualitative_map"
+            for brief in briefs.values()
+        )
+        findings.extend(run_visual_token_scan(
+            path,
+            delivery_mode,
+            include_map_palette=include_map,
+            theme=visual_theme,
+        ))
     return findings
 
 
@@ -679,12 +961,12 @@ def main(argv: list[str] | None = None) -> int:
 
     modules = [
         "fonts", "action-title", "source-line", "qualitative-claims",
-        "terminology", "bounds", "text-overflow", "text-overlap",
+        "terminology", "bounds", "text-overflow", "text-overlap", "chart-axis-ids",
     ]
     if args.facts is not None:
         modules.append("fact-consistency")
     if args.briefs is not None:
-        modules.append("data-density")
+        modules.extend(["data-density", "visual-contract", "visual-tokens"])
     loaded_facts = load_facts(args.facts) if args.facts is not None else []
     fact_count = len(loaded_facts)
     numeric_count = len(numeric_facts(loaded_facts))

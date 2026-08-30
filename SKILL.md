@@ -1,11 +1,11 @@
 ---
 name: consulting-deck
-description: Trigger for consulting-style PPT, consulting deck, McKinsey/BCG/Bain-style slides, 麦肯锡风格 PPT, 咨询风格 PPT, action title, storyline, 金字塔原理, executive briefing, sales proposal, pre-sales deck, IT/cloud/AI transformation presentation, workshop material, investment analysis and client or board-level PowerPoint decks; generate research-heavy, data-rich decks with storyline, exhibit planning, quantified evidence research, hard data-density gates, private project state, fact-table QA, semantic exhibit manifests, subagent orchestration, revision loop, appendix depth and Chinese-English typography rules.
+description: Trigger for consulting-style PPT, consulting deck, McKinsey/BCG/Bain-style slides, 麦肯锡风格 PPT, 咨询风格 PPT, action title, storyline, 金字塔原理, executive briefing, sales proposal, pre-sales deck, IT/cloud/AI transformation presentation, workshop material, investment analysis and client or board-level PowerPoint decks; generate research-heavy, data-rich decks with storyline, exhibit planning, quantified evidence research, semantic visual contracts, registered layouts, delivery-mode typography, private project state, fact-table and render QA, revision loop, appendix depth and Chinese-English typography rules.
 ---
 
 # Consulting Deck Skill
 
-咨询风格 deck 的本质是信息架构纪律、量化分析与证据链，不是视觉装饰。目标：读者只读标题就能理解完整论证；打开任何一页，10 秒内抓住唯一信息；继续阅读 1–2 分钟后，能够看到足够的数据、比较、计算、边界条件和实施细节来检验结论。
+咨询风格 deck 的本质是信息架构纪律、量化分析、证据链与可执行视觉系统。外观不是后期装饰：版式、字号、颜色和图形必须由同一 visual contract 约束并接受自动 QA。目标：读者只读标题就能理解完整论证；打开任何一页，10 秒内抓住唯一信息；继续阅读 1–2 分钟后，能够看到足够的数据、比较、计算、边界条件和实施细节来检验结论。
 
 默认目标不是“概念正确的简报”，而是“研究驱动、数据密集、可以经受高管追问的咨询交付物”。除非用户明确要求极简 executive brief，否则策略、市场、投资、厂商评估、售前、云、AI 和转型类 deck 默认采用 research-heavy consulting mode。
 
@@ -48,19 +48,19 @@ description: Trigger for consulting-style PPT, consulting deck, McKinsey/BCG/Bai
 ```text
 Step 1 需求与深度确认
   → Step 2 Storyline 与 coverage map
-  → Step 3 Exhibit Plan、Quantification 与 content budget
+  → Step 3 Exhibit Plan、Visual Plan、Quantification 与 content budget
   → Step 4 Evidence Research
   → Step 5 确认/自动执行与 brief QA
-  → Step 6 逐页生成 + exhibit manifest 落盘
+  → Step 6 Visual-contract source gate + 逐页生成 + exhibit manifest 落盘
   → Step 7 咨询、量化与内容深度 QA
   → Step 8 Semantic exhibit QA + PPTX/render QA
 ```
 
 ### Step 1 — 需求与深度确认
 
-已知的不重复问，缺失的必须补齐：受众、场景、语言、页数、是否需要 appendix、风格基准、交付时点、可用内部数据、是否允许外部研究。
+已知的不重复问，缺失的必须补齐：受众、场景、语言、页数、是否需要 appendix、风格基准、交付时点、可用内部数据、是否允许外部研究，以及交付模式 `pre_read` / `live_pitch` / `workshop`。
 
-除非用户明确要求精简，设定 `content_density_target: research-heavy`。用户给定较少页数但要求详实时，优先增加 appendix，而不是把分析压缩成概念页。
+除非用户明确要求精简，设定 `content_density_target: research-heavy`。新 deck 同时设置 `visual_contract_version: 2`、`delivery_mode` 和 `visual_profile`，并读取 `references/visual-system.md`。用户给定较少页数但要求详实时，优先增加 appendix，而不是把分析压缩成概念页。用户提供 PPTX/POTX 时，先按 `references/template-following.md` 提取模板规则。
 
 落盘：建立 `<private-state-root>/deck-drafts/<YYYY-MM-DD>/<deck-title-slug>/`。
 
@@ -83,7 +83,7 @@ Coverage map 至少覆盖：
 
 不得并行写 storyline。由单一主 agent 保证 horizontal logic。写入 `storyline.md`。
 
-### Step 3 — Exhibit Plan、Quantification 与 content budget
+### Step 3 — Exhibit Plan、Visual Plan、Quantification 与 content budget
 
 每页必须填写 page brief，字段见 `references/exhibit-planning.md`。非豁免分析页至少包含：
 
@@ -100,6 +100,7 @@ Coverage map 至少覆盖：
 | Benchmark | 具体对标对象、数值/范围/阈值及来源 |
 | Analysis method | 趋势、桥接、拆解、评分、敏感性、场景或综合 |
 | Primary exhibit | 证明标题的主要图表/表格 |
+| Visual | 注册的 `layout_id`、`primary_exhibit_kind` 和 `focal_region` |
 | Insight annotations | 2–4 条直接标注的洞察 |
 | Decision implication | 对受众决策意味着什么 |
 | Data source | 来源、检索日期、计算基础或团队假设 |
@@ -179,12 +180,16 @@ python scripts/qa_briefs.py <private-draft-dir>/briefs.yaml \
 - deck 包含量化影响、实施细节、风险条件与决策请求；
 - appendix 已规划；
 - 数据驱动 exhibit 已规划 manifest 输出；
+- 每页 visual mapping 与 analytical method 一致，且核心版式不连续重复超过两页；
 - 没有仅因“咨询 PPT 通常有这一页”而存在的页面。
 
 通过后冻结 `baseline/`。
 
 ### Step 6 — 逐页生成与 manifest 落盘
 
+- 语义主题与交付模式：`assets/theme.json`、`scripts/theme.py`；
+- 注册栅格与布局：`scripts/layout_engine.py`；
+- page module 门面：`scripts/page_canvas.py`；
 - 页面骨架：`scripts/consulting_layouts.py`；
 - 通用图形与数据 exhibit：`scripts/consulting_shapes.py`；
 - 定性地理分类：`scripts/jurisdiction_map`；
@@ -196,6 +201,7 @@ python scripts/qa_briefs.py <private-draft-dir>/briefs.yaml \
 - `dense_table()`：详细业务数据表；
 - `benchmark_bar()`：同业/阈值横向对标；
 - `driver_tree()`：收入、价值、TCO 等量化拆解；
+- `radial_cycle()`：由单一圆心与半径计算的等距循环，不允许手摆标签；
 - `native_chart()` 的 `bar_h`、`area_stacked`、`combo`；
 - `cagr_annotation()`：自动计算 CAGR；
 - `chart_with_data_table()`：图形趋势 + 精确值；
@@ -203,6 +209,7 @@ python scripts/qa_briefs.py <private-draft-dir>/briefs.yaml \
 
 页面生成硬规则：
 
+0. Page module 只能接收 `PageCanvas`，不得接收裸 `slide`；不得导入 `Cm`/`Pt`/`RGBColor`、调用 `slide.shapes.add_*`、写裸 hex 色值、数字字号或页面级绝对坐标。
 1. 主体用 primary exhibit 证明 action title。
 2. 核心页至少引用 2 个 evidence IDs；research-heavy 通常 4–8 个。
 3. Research-heavy body 通常至少展示 3 个独立登记数字；qualitative-exhibit 按本文件的替代性证据合同执行。
@@ -216,8 +223,13 @@ python scripts/qa_briefs.py <private-draft-dir>/briefs.yaml \
 11. 风险页包含概率、影响、trigger、owner 和 residual risk。
 12. 信息过多时拆页或进 appendix，不得缩小字号硬塞。
 13. 任何返回结构化语义数据的 exhibit helper 都必须将返回值交给主 assembler；assembler 必须汇总并写入 `<private-draft-dir>/output/<deck-name>.exhibits.json`，同时把路径写入相关 page brief 的 `exhibit_manifest`。不得只生成 PPTX 而丢弃 manifest。
+14. 禁止 page module 用矩形、线条和文本框手工伪造图表、表格、进度条或径向循环；优先使用原生 chart/table 或已注册的 semantic exhibit component。
 
-有 subagent 时只并行生成 `pages/page_NN.py`，统一 `def render(slide, ctx)`；不得并发写同一 `.pptx`。主 agent 单进程装配、汇总 manifest 并写盘。
+有 subagent 时只并行生成 `pages/page_NN.py`，统一 `def render(canvas, ctx)`；不得并发写同一 `.pptx`。主 agent 从 frozen brief 创建 `PageCanvas`，单进程装配、汇总 manifest 并写盘。装配前必须运行：
+
+```bash
+python scripts/qa_source.py <private-draft-dir>/pages --json
+```
 
 ### Step 7 — 咨询、量化与内容深度 QA
 
@@ -264,9 +276,20 @@ Semantic exhibit QA 检查 category/legend 对应关系、coverage、as-of、anc
 - action title；
 - 字体 XML；
 - 画布边界；
-- 启发式文本溢出与独立文本框重叠。
+- 启发式文本溢出与独立文本框重叠；
+- 语义色板与 delivery-mode 字号阶梯；
+- action title 栅格、primary exhibit presence、focal-region 几何、card budget 与 layout metadata；
+- 原生图表 UInt32 axis ID 与 cross-axis 引用。
 
-地图等复杂图元还必须执行专用 render QA，并在 Windows 或 Mac 桌面版 PowerPoint 中做至少一次兼容性抽检。LibreOffice render QA 不能证明 Office 专有 SVG 扩展兼容性；PPTX package test 必须确认 PNG primary blip 与 `asvg:svgBlip` 同时存在。
+最后渲染全部页面并输出 montage：
+
+```bash
+python scripts/qa_render.py <deck.pptx> \
+  --output-dir <private-draft-dir>/output/rendered \
+  --json
+```
+
+`qa_render.py` 检查全量页数、分辨率、空白/过填、边缘墨迹并记录字体替代；生成 montage 供人工检查。地图等复杂图元还必须执行专用 render QA，并在 Windows 或 Mac 桌面版 PowerPoint 中做至少一次兼容性抽检。LibreOffice render QA 不能证明 Office 专有 SVG 扩展兼容性；PPTX package test 必须确认 PNG primary blip 与 `asvg:svgBlip` 同时存在。
 
 启发式检查不能替代渲染器级 QA。精确对齐、视觉层级、页码连续性和复杂组合图层仍必须通过渲染切图或人工检查确认。
 
@@ -299,20 +322,19 @@ Demo 和 CI 要求零 findings。真实项目 warnings 必须逐项审阅、修�
 9. 有来源不代表分析充分；仍须满足 density、quantification/approved qualitative contract、benchmark、method 和 implication。
 10. 数据密度要求不能降低真实性门槛。
 
-## 设计 Token
+## 视觉系统
 
-| 用途 | 中文 | 西文/数字 |
-|---|---|---|
-| 全部文本 | Microsoft YaHei | Arial |
+视觉规则以 `references/visual-system.md` 和 `assets/theme.json` 为准。`theme.json` 是颜色、字体、交付模式字号、12 栏栅格、组件间距和卡片预算的单一数据源；`scripts/theme.py` 在运行时校验。`references/firm-styles.md` 只提供可执行的非品牌 profile 映射，不再使用“像某公司”这类无法验收的形容词。
 
-必须同时写入 `<a:latin typeface="Arial"/>` 与 `<a:ea typeface="Microsoft YaHei"/>`。字号：action title 18–20pt；正文 10.5–12pt；密集表格 8.5–9.5pt；图表标注 9–10pt；来源 8pt；页码 9pt。
-
-配色：主色 `#1F3864`，强调色 `#C00000`，灰阶 `#333333/#595959/#A6A6A6/#D9D9D9/#F2F2F2`，背景白色。地图分类可使用 `assets/theme.json` 中受控的 category palette，不得由页面模块自行定义新色。
+必须同时写入 `<a:latin typeface="Arial"/>` 与 `<a:ea typeface="Microsoft YaHei"/>`，并通过 render QA 记录实际 fallback。页面模块只能请求 semantic roles；不得自定义字号、近似色或裸坐标。
 
 ## 资源索引
 
 - `references/content-density.md`：硬数据密度、qualitative-exhibit 合同与页面类型要求；
 - `references/exhibit-planning.md`：page brief、quantification 与 benchmark；
+- `references/visual-system.md`：visual contract、delivery mode、layout registry、PageCanvas、组件元数据与视觉 QA；
+- `references/template-following.md`：用户提供 PPTX/POTX 时的模板优先工作流；
+- `references/firm-styles.md`：非品牌 visual profile 与 token override 映射；
 - `references/orchestration.md`：研究 worker、page module、manifest 汇总和并行编排；
 - `references/page-patterns.md`：数据密集页型；
 - `references/jurisdiction-map.md`：定性辖区地图的数据契约、Office 兼容和 QA；
@@ -324,5 +346,8 @@ Demo 和 CI 要求零 findings。真实项目 warnings 必须逐项审阅、修�
 - `scripts/qa_briefs.py`：生产前 brief QA；
 - `scripts/qa_exhibits.py`：数据驱动 exhibit semantic QA；
 - `scripts/qa_pptx.py`：成品数字、密度与 PPTX QA；
+- `scripts/qa_source.py`：page module 裸坐标、字号、颜色和低层 API lint；
+- `scripts/qa_render.py`：全 deck 渲染、字体 fallback、页面 smoke QA 与 montage；
+- `scripts/page_canvas.py`：受限 page-authoring facade；
 - `scripts/jurisdiction_map`：PowerPoint-compatible PNG fallback + SVG extension 地图；
 - `scripts/consulting_shapes.py`：可编辑 PowerPoint-native exhibits。

@@ -26,7 +26,8 @@ class Finding:
 
 
 def _ratio(image: Image.Image, predicate) -> float:
-    pixels = list(image.getdata())
+    getter = getattr(image, "get_flattened_data", image.getdata)
+    pixels = list(getter())
     return sum(1 for pixel in pixels if predicate(pixel)) / max(len(pixels), 1)
 
 

@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "profiles": {
+    "analytical_blue": {
+      "description": "Default board-ready analytical system.",
+      "token_overrides": {},
+      "layout_bias": ["chart_rail", "table_focus", "comparison_split"]
+    },
+    "strategy_editorial": {
+      "description": "Restrained editorial system for strategy and market structure.",
+      "token_overrides": {
+        "colors": {
+          "primary": "#243447",
+          "accent": "#B45F06",
+          "text": "#262626",
+          "fill": "#F4F4F2",
+          "surface_emphasis": "#DFE5E8",
+          "surface_secondary": "#ECEFEE",
+          "positive": "#243447",
+          "negative": "#B45F06"
+        }
+      },
+      "layout_bias": ["full_exhibit", "matrix_insights", "decision_close"]
+    },
+    "value_delivery": {
+      "description": "Value and implementation system with explicit directional semantics.",
+      "token_overrides": {
+        "colors": {
+          "primary": "#17365D",
+          "accent": "#A61B1B",
+          "positive": "#2E6B4F",
+          "negative": "#A61B1B",
+          "series_tertiary": "#6C86B3",
+          "surface_emphasis": "#D9E3F0"
+        }
+      },
+      "layout_bias": ["hero_metric", "chart_rail", "roadmap"]
+    },
+    "technology_systems": {
+      "description": "Cool, layered system for cloud, AI, data and security architecture.",
+      "token_overrides": {
+        "colors": {
+          "primary": "#184E77",
+          "accent": "#E66A22",
+          "series_secondary": "#4C78A8",
+          "series_tertiary": "#4C78A8",
+          "surface_emphasis": "#DCEAF3",
+          "surface_secondary": "#EDF4F7",
+          "positive": "#184E77",
+          "negative": "#C94C4C"
+        }
+      },
+      "layout_bias": ["architecture", "roadmap", "decision_close"]
+    },
+    "workshop_neutral": {
+      "description": "Neutral facilitated-workshop system with one prompt accent.",
+      "token_overrides": {
+        "colors": {
+          "primary": "#3B4A5A",
+          "accent": "#B45F06",
+          "surface_emphasis": "#E1E5E8",
+          "surface_secondary": "#F0F2F3",
+          "positive": "#3B4A5A",
+          "negative": "#B45F06"
+        }
+      },
+      "layout_bias": ["comparison_split", "matrix_insights", "decision_close"]
+    }
+  }
+}

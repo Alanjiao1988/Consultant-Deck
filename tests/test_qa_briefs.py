@@ -171,3 +171,73 @@ def test_framework_share_above_limit_fails(tmp_path):
     )
     findings = run_qa(briefs)
     assert any(f.check == "framework_share" and f.severity == "error" for f in findings)
+
+
+def test_visual_contract_requires_registered_visual_mapping(tmp_path):
+    page = valid_page()
+    briefs = write_yaml(
+        tmp_path / "briefs.yaml",
+        {
+            "visual_contract_version": 2,
+            "delivery_mode": "pre_read",
+            "visual_profile": "analytical_blue",
+            "pages": [page],
+        },
+    )
+    facts = write_json(tmp_path / "evidence.json", evidence_records())
+    findings = run_qa(briefs, facts)
+    assert any(item.check == "visual_contract" and item.severity == "error" for item in findings)
+
+    page["visual"] = {
+        "layout_id": "chart_rail",
+        "primary_exhibit_kind": "native_chart",
+        "focal_region": "primary",
+    }
+    briefs = write_yaml(
+        tmp_path / "briefs-valid.yaml",
+        {
+            "visual_contract_version": 2,
+            "delivery_mode": "pre_read",
+            "visual_profile": "analytical_blue",
+            "pages": [page],
+        },
+    )
+    assert run_qa(briefs, facts) == []
+
+
+def test_visual_contract_rejects_three_repeated_core_layouts(tmp_path):
+    pages = []
+    evidence = {"facts": [], "calculations": []}
+    for index in range(3):
+        page_num = index + 2
+        page = valid_page() | {
+            "page": page_num,
+            "evidence_ids": [f"F{page_num}1", f"F{page_num}2", f"F{page_num}3", f"F{page_num}4"],
+            "visual": {
+                "layout_id": "chart_rail",
+                "primary_exhibit_kind": "native_chart",
+                "focal_region": "primary",
+            },
+        }
+        pages.append(page)
+        for offset in range(1, 5):
+            evidence["facts"].append({
+                "id": f"F{page_num}{offset}",
+                "claim": "Test",
+                "value": page_num * 10 + offset,
+                "unit": "%",
+                "source": f"Source {page_num}-{offset}",
+                "used_on_pages": [page_num],
+            })
+    briefs = write_yaml(
+        tmp_path / "briefs.yaml",
+        {
+            "visual_contract_version": 2,
+            "delivery_mode": "pre_read",
+            "visual_profile": "analytical_blue",
+            "pages": pages,
+        },
+    )
+    facts = write_json(tmp_path / "evidence.json", evidence)
+    findings = run_qa(briefs, facts)
+    assert any(item.check == "visual_variety" and item.severity == "error" for item in findings)

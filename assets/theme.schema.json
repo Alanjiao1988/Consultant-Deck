@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/consulting-deck-theme.schema.json",
+  "title": "Consulting Deck Theme",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "name",
+    "default_delivery_mode",
+    "slide_size_cm",
+    "fonts",
+    "colors",
+    "delivery_modes",
+    "grid",
+    "components",
+    "charts",
+    "visual_rules"
+  ],
+  "properties": {
+    "schema_version": {"const": 2},
+    "name": {"type": "string", "minLength": 1},
+    "default_delivery_mode": {"enum": ["pre_read", "live_pitch", "workshop"]},
+    "slide_size_cm": {
+      "type": "object",
+      "required": ["width", "height"],
+      "properties": {
+        "width": {"type": "number", "exclusiveMinimum": 0},
+        "height": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "fonts": {
+      "type": "object",
+      "required": ["latin", "east_asian"],
+      "properties": {
+        "latin": {"type": "string", "minLength": 1},
+        "east_asian": {"type": "string", "minLength": 1}
+      }
+    },
+    "colors": {
+      "type": "object",
+      "required": [
+        "background",
+        "primary",
+        "accent",
+        "text",
+        "secondary_text",
+        "light_text",
+        "line",
+        "fill",
+        "surface_emphasis",
+        "surface_secondary",
+        "series_secondary",
+        "series_tertiary",
+        "positive",
+        "negative",
+        "on_primary"
+      ],
+      "additionalProperties": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"}
+    },
+    "delivery_modes": {
+      "type": "object",
+      "required": ["pre_read", "live_pitch", "workshop"],
+      "additionalProperties": {
+        "type": "object",
+        "required": ["description", "type_scale", "max_core_cards"],
+        "properties": {
+          "description": {"type": "string"},
+          "type_scale": {
+            "type": "object",
+            "required": [
+              "deck_title",
+              "cover_subtitle",
+              "action_title",
+              "section_title",
+              "section_number",
+              "kicker",
+              "body",
+              "callout",
+              "table_body",
+              "chart_label",
+              "hero_metric",
+              "source",
+              "page_number"
+            ],
+            "additionalProperties": {"type": "number", "exclusiveMinimum": 0}
+          },
+          "max_core_cards": {"type": "integer", "minimum": 0}
+        }
+      }
+    },
+    "grid": {
+      "type": "object",
+      "required": [
+        "columns",
+        "gutter_cm",
+        "left_margin_cm",
+        "right_margin_cm",
+        "top_margin_cm",
+        "bottom_margin_cm",
+        "baseline_cm",
+        "title_y_cm",
+        "title_h_cm",
+        "kicker_y_cm",
+        "kicker_h_cm",
+        "content_top_cm",
+        "content_top_no_kicker_cm",
+        "footer_y_cm",
+        "footer_h_cm",
+        "min_component_gap_cm"
+      ],
+      "properties": {
+        "columns": {"type": "integer", "minimum": 2},
+        "gutter_cm": {"type": "number", "minimum": 0},
+        "left_margin_cm": {"type": "number", "minimum": 0},
+        "right_margin_cm": {"type": "number", "minimum": 0},
+        "top_margin_cm": {"type": "number", "minimum": 0},
+        "bottom_margin_cm": {"type": "number", "minimum": 0},
+        "baseline_cm": {"type": "number", "exclusiveMinimum": 0},
+        "title_y_cm": {"type": "number", "minimum": 0},
+        "title_h_cm": {"type": "number", "exclusiveMinimum": 0},
+        "kicker_y_cm": {"type": "number", "minimum": 0},
+        "kicker_h_cm": {"type": "number", "exclusiveMinimum": 0},
+        "content_top_cm": {"type": "number", "minimum": 0},
+        "content_top_no_kicker_cm": {"type": "number", "minimum": 0},
+        "footer_y_cm": {"type": "number", "minimum": 0},
+        "footer_h_cm": {"type": "number", "exclusiveMinimum": 0},
+        "min_component_gap_cm": {"type": "number", "minimum": 0}
+      }
+    },
+    "components": {
+      "type": "object",
+      "required": ["corner_radius_cm", "border_width_pt", "card_padding_cm", "min_text_padding_cm"],
+      "additionalProperties": {"type": "number", "minimum": 0}
+    },
+    "charts": {
+      "type": "object",
+      "required": ["series_roles", "benchmark_role", "gridline_role", "prefer_direct_labels"],
+      "properties": {
+        "series_roles": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "benchmark_role": {"type": "string", "minLength": 1},
+        "gridline_role": {"type": "string", "minLength": 1},
+        "prefer_direct_labels": {"type": "boolean"}
+      }
+    },
+    "visual_rules": {
+      "type": "object",
+      "required": [
+        "max_consecutive_core_layouts",
+        "require_primary_exhibit_on_analytical_pages",
+        "allow_raw_coordinates_only_in"
+      ],
+      "properties": {
+        "max_consecutive_core_layouts": {"type": "integer", "minimum": 1},
+        "require_primary_exhibit_on_analytical_pages": {"type": "boolean"},
+        "allow_raw_coordinates_only_in": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  }
+}

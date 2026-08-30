@@ -1,10 +1,10 @@
 # Consultant Deck Skill
 
-A research-heavy consulting-style PowerPoint skill for generating executive-ready decks with storyline discipline, data-rich page briefs, mandatory evidence research, support and counter-evidence checks, analytical content-density gates, appendix depth, private project-state persistence, fact-table QA, subagent orchestration rules, revision loop, Chinese-English typography rules, reusable PowerPoint-native data exhibits, and deterministic vector jurisdiction maps.
+A research-heavy consulting-style PowerPoint skill with evidence discipline and an executable visual contract: semantic themes, delivery-mode typography, a 12-column layout registry, restricted page modules, component metadata, PowerPoint-native exhibits, source/PPTX/render QA, private project state and deterministic vector jurisdiction maps.
 
 ## What this version fixes
 
-Earlier versions could produce a structurally correct but analytically thin deck: action titles and consulting layouts were present, yet pages could still contain only frameworks, icons, generic architecture boxes or a small number of uncontextualized facts.
+Earlier versions could produce either an analytically thin deck or a content-rich deck whose appearance drifted because page generators hand-authored coordinates, colors and point sizes. Visual guidance was descriptive and final-file QA could not verify the promised exhibit or layout.
 
 This version makes **research-heavy consulting mode** the default unless the user explicitly requests a short executive brief.
 
@@ -24,6 +24,11 @@ Key changes:
 12. Replaced the concept-heavy demo with a data-rich example containing dense tables, a combo chart and CAGR, peer benchmark, quantified driver tree, sensitivity and quantified roadmap.
 13. Added editable data-exhibit helpers: `dense_table`, `driver_tree`, `benchmark_bar`, `bar_h`, `area_stacked`, `combo_chart`, `cagr_annotation` and `chart_with_data_table`.
 14. Added `categorical_jurisdiction_map()` with an Equal Earth SVG base, deterministic jurisdiction anchors, editable PowerPoint overlays, semantic exhibit manifests and render-level QA.
+15. Upgraded `assets/theme.json` to schema v2 with semantic colors, three delivery-mode type scales, a 12-column grid, component rules and portable font fallbacks.
+16. Added a registered `LayoutEngine`, restricted `PageCanvas` and source linter that block raw page-module coordinates, colors, sizes and direct shape APIs.
+17. Added machine-readable component metadata so final PPTX QA can verify the title layout, primary exhibit, focal region and card budget.
+18. Added palette/type-scale/geometry/exhibit/chart-axis QA plus full-deck rendering, font-fallback reporting and a review montage.
+19. Added executable visual profiles and a template-first route instead of relying on firm-style adjectives.
 
 The repository also retains the consulting delivery workflow: storyline → exhibit plan → evidence research → page production → consulting QA → rendering QA, with private project-state security, fact consistency checks, subagent orchestration and revision-mode support.
 
@@ -41,9 +46,17 @@ python scripts/qa_briefs.py examples/demo_ai_transformation.briefs.yaml \
   --facts examples/demo_ai_transformation.evidence.json \
   --json
 
+# Page modules use PageCanvas and must pass the source contract before assembly.
+python scripts/qa_source.py path/to/private/pages --json
+
 python scripts/qa_pptx.py examples/demo_ai_transformation.pptx \
   --facts examples/demo_ai_transformation.evidence.json \
   --briefs examples/demo_ai_transformation.briefs.yaml \
+  --json
+
+# Requires LibreOffice and pdftoppm/poppler.
+python scripts/qa_render.py examples/demo_ai_transformation.pptx \
+  --output-dir examples/demo_ai_transformation.rendered \
   --json
 
 python scripts/demo_generate_jurisdiction_map.py
@@ -102,12 +115,38 @@ The main PowerPoint-native helpers in `scripts/consulting_shapes.py` include:
 - `dense_table()` for detailed editable business tables;
 - `benchmark_bar()` for peer and threshold comparisons;
 - `driver_tree()` for quantified value, revenue or TCO decomposition;
+- `radial_cycle()` for evenly spaced, geometry-constrained cycles;
 - `native_chart()` with `column`, `bar_h`, `stacked_bar`, `line`, `area_stacked` and `combo` modes;
 - `cagr_annotation()` for calculated trend labels;
 - `chart_with_data_table()` for visual trend plus exact values;
 - existing waterfall, 2x2, option-evaluation, risk and RACI helpers.
 
 `scripts/jurisdiction_map.py` adds `categorical_jurisdiction_map()` for qualitative geography pages. It embeds a vector SVG landmass and keeps the business overlay editable. The helper is intentionally limited to a single classification dimension, no more than 6 categories and no more than 12 representative markers. Numeric geography comparisons should still use benchmark bars, small multiples or tables. See `references/jurisdiction-map.md`.
+
+## Visual contract v2
+
+New decks set these deck-level fields:
+
+```yaml
+visual_contract_version: 2
+delivery_mode: pre_read  # or live_pitch / workshop
+visual_profile: analytical_blue
+```
+
+Profiles are defined in `assets/visual_profiles.json` and applied with
+`scripts.theme.apply_visual_profile()` before `PageCanvas` construction.
+
+Every page brief also declares:
+
+```yaml
+visual:
+  layout_id: chart_rail
+  primary_exhibit_kind: native_chart
+  focal_region: primary
+```
+
+Page modules expose `def render(canvas, ctx)` and use named regions plus semantic
+roles. See `references/visual-system.md` and `references/template-following.md`.
 
 ## Private state layer
 
@@ -150,6 +189,8 @@ references/
   content-density.md
   deck-archetypes.md
   exhibit-planning.md
+  visual-system.md
+  template-following.md
   jurisdiction-map.md
   project-state.md
   revision-loop.md
@@ -160,11 +201,17 @@ references/
   terminology.md
 assets/
   theme.json
+  theme.schema.json
+  visual_profiles.json
   maps/
     world_equal_earth.svg
     jurisdiction_anchors.json
     LICENSE.md
 scripts/
+  theme.py
+  layout_engine.py
+  component_meta.py
+  page_canvas.py
   consulting_layouts.py
   consulting_shapes.py
   jurisdiction_map.py
@@ -174,9 +221,11 @@ scripts/
   demo_generate_deck.py
   demo_generate_jurisdiction_map.py
   qa_briefs.py
+  qa_source.py
   qa_exhibits.py
   qa_map_render.py
   qa_pptx.py
+  qa_render.py
 tests/
   test_shapes.py
   test_qa_briefs.py
@@ -193,11 +242,11 @@ The pull-request workflow:
 2. generates the template;
 3. generates the data-rich demo PPTX, evidence table and briefs;
 4. requires zero page-brief QA warnings/errors;
-5. requires zero PPTX QA findings using both facts and briefs;
-6. generates the jurisdiction-map demo and semantic manifest;
-7. requires zero semantic exhibit QA findings;
-8. renders the map demo and applies structural visual smoke QA;
-9. uploads the rendered map preview as a CI artifact;
+5. lints page-module source and requires zero raw-coordinate/token/API errors;
+6. requires zero PPTX QA findings using both facts and briefs;
+7. renders every demo slide, checks renderer output and uploads the montage/report;
+8. generates the jurisdiction-map demo and semantic manifest;
+9. requires zero semantic/map-render QA findings and uploads the map preview;
 10. runs the full pytest suite.
 
 ## Behavioral validation

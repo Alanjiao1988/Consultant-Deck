@@ -66,12 +66,17 @@ def _hex(value: str) -> str:
     return str(value).strip().lstrip("#").upper()
 
 
-def load_map_theme(path: str | Path | None = None) -> dict[str, Any]:
+def load_map_theme(
+    path: str | Path | None = None,
+    payload: dict[str, Any] | None = None,
+    delivery_mode: str | None = None,
+) -> dict[str, Any]:
     """Load map tokens while retaining backwards compatibility with old themes."""
     theme_path = Path(path) if path else DEFAULT_THEME
-    payload: dict[str, Any] = {}
-    if theme_path.exists():
-        payload = json.loads(theme_path.read_text(encoding="utf-8"))
+    if payload is None:
+        payload = {}
+        if theme_path.exists():
+            payload = json.loads(theme_path.read_text(encoding="utf-8"))
     colors = payload.get("colors", {}) if isinstance(payload, dict) else {}
     map_tokens = payload.get("map", {}) if isinstance(payload, dict) else {}
     merged = dict(FALLBACK_COLORS)
@@ -87,6 +92,21 @@ def load_map_theme(path: str | Path | None = None) -> dict[str, Any]:
     fonts = payload.get("fonts", {}) if isinstance(payload, dict) else {}
     merged["font_latin"] = fonts.get("latin", "Arial")
     merged["font_ea"] = fonts.get("east_asian", "Microsoft YaHei")
+    selected_mode = str(
+        delivery_mode
+        or (payload.get("default_delivery_mode") if isinstance(payload, dict) else None)
+        or "pre_read"
+    )
+    modes = payload.get("delivery_modes", {}) if isinstance(payload, dict) else {}
+    if modes and selected_mode not in modes:
+        raise ValueError(f"unknown delivery mode for map typography: {selected_mode}")
+    scale = modes.get(selected_mode, {}).get("type_scale", {}) if isinstance(modes, dict) else {}
+    merged["type_scale"] = {
+        "body": float(scale.get("body", 10.5)),
+        "table_body": float(scale.get("table_body", 9.0)),
+        "chart_label": float(scale.get("chart_label", 9.0)),
+        "source": float(scale.get("source", 8.0)),
+    }
     return merged
 
 
@@ -99,9 +119,11 @@ def load_anchor_registry(path: str | Path | None = None) -> dict[str, Any]:
     return payload
 
 
-def _set_font(run: Any, theme: dict[str, Any], size: float, bold: bool = False,
+def _set_font(run: Any, theme: dict[str, Any], text_role: str, bold: bool = False,
               color: str | None = None, italic: bool = False) -> None:
-    run.font.size = Pt(size)
+    if text_role not in theme["type_scale"]:
+        raise ValueError(f"unknown map text role: {text_role}")
+    run.font.size = Pt(theme["type_scale"][text_role])
     run.font.bold = bold
     run.font.italic = italic
     run.font.color.rgb = RGBColor.from_string(_hex(color or theme["text"]))
@@ -256,14 +278,14 @@ def _add_label(slide: Any, theme: dict[str, Any], jurisdiction: dict[str, Any],
     first = tf.paragraphs[0]
     run = first.add_run()
     run.text = jurisdiction["label"]
-    _set_font(run, theme, 8.8, True, theme["text"])
+    _set_font(run, theme, "table_body", True, theme["text"])
     note = jurisdiction.get("note", "")
     if note:
         second = tf.add_paragraph()
         second.space_before = Pt(0)
         run2 = second.add_run()
         run2.text = note
-        _set_font(run2, theme, 7.5, False, theme["secondary_text"])
+        _set_font(run2, theme, "source", False, theme["secondary_text"])
     return shape
 
 
@@ -291,7 +313,7 @@ def _add_legend_and_insights(slide: Any, theme: dict[str, Any], categories: list
     title.text_frame.margin_left = title.text_frame.margin_right = 0
     run = title.text_frame.paragraphs[0].add_run()
     run.text = legend_title
-    _set_font(run, theme, 10.5, True, theme["primary"])
+    _set_font(run, theme, "body", True, theme["primary"])
     cursor += 0.7
 
     item_h = min(1.35, max(0.9, (h * 0.48) / max(len(categories), 1)))
@@ -307,13 +329,13 @@ def _add_legend_and_insights(slide: Any, theme: dict[str, Any], categories: list
         p = label.text_frame.paragraphs[0]
         r = p.add_run()
         r.text = category["label"]
-        _set_font(r, theme, 8.9, True, theme["text"])
+        _set_font(r, theme, "table_body", True, theme["text"])
         if category["description"]:
             p2 = label.text_frame.add_paragraph()
             p2.space_before = Pt(0)
             r2 = p2.add_run()
             r2.text = category["description"]
-            _set_font(r2, theme, 7.3, False, theme["secondary_text"])
+            _set_font(r2, theme, "source", False, theme["secondary_text"])
         cursor += item_h
 
     if coverage:
@@ -325,7 +347,7 @@ def _add_legend_and_insights(slide: Any, theme: dict[str, Any], categories: list
             tb.text_frame.margin_left = tb.text_frame.margin_right = 0
             r = tb.text_frame.paragraphs[0].add_run()
             r.text = text
-            _set_font(r, theme, 7.4, True, theme["secondary_text"])
+            _set_font(r, theme, "source", True, theme["secondary_text"])
             cursor += 0.55
 
     if insights:
@@ -333,7 +355,7 @@ def _add_legend_and_insights(slide: Any, theme: dict[str, Any], categories: list
         heading.text_frame.margin_left = heading.text_frame.margin_right = 0
         r = heading.text_frame.paragraphs[0].add_run()
         r.text = "Key implications"
-        _set_font(r, theme, 8.5, True, theme["primary"])
+        _set_font(r, theme, "table_body", True, theme["primary"])
         cursor += 0.45
         for insight in insights[:3]:
             tb = slide.shapes.add_textbox(Cm(x + 0.35), Cm(cursor), Cm(w - 0.7), Cm(0.66))
@@ -342,7 +364,7 @@ def _add_legend_and_insights(slide: Any, theme: dict[str, Any], categories: list
             p = tb.text_frame.paragraphs[0]
             p.text = "• " + insight
             for r in p.runs:
-                _set_font(r, theme, 7.4, False, theme["text"])
+                _set_font(r, theme, "source", False, theme["text"])
             cursor += 0.66
 
     if decision_implication and cursor < y + h - 1.35:
@@ -351,10 +373,10 @@ def _add_legend_and_insights(slide: Any, theme: dict[str, Any], categories: list
         p = tb.text_frame.paragraphs[0]
         r = p.add_run()
         r.text = "Decision: "
-        _set_font(r, theme, 7.5, True, theme["primary"])
+        _set_font(r, theme, "source", True, theme["primary"])
         r2 = p.add_run()
         r2.text = decision_implication
-        _set_font(r2, theme, 7.5, False, theme["text"])
+        _set_font(r2, theme, "source", False, theme["text"])
 
     footer = slide.shapes.add_textbox(Cm(x + 0.35), Cm(y + h - 0.85), Cm(w - 0.7), Cm(0.62))
     footer.text_frame.margin_left = footer.text_frame.margin_right = 0
@@ -362,7 +384,7 @@ def _add_legend_and_insights(slide: Any, theme: dict[str, Any], categories: list
     p = footer.text_frame.paragraphs[0]
     r = p.add_run()
     r.text = f"As of {as_of}. {caveat}"
-    _set_font(r, theme, 6.7, False, theme["secondary_text"], italic=True)
+    _set_font(r, theme, "source", False, theme["secondary_text"], italic=True)
 
 
 def categorical_jurisdiction_map(
@@ -383,6 +405,8 @@ def categorical_jurisdiction_map(
     legend_title: str = "Regulatory model",
     mutually_exclusive: bool = True,
     theme_path: str | Path | None = None,
+    theme_data: dict[str, Any] | None = None,
+    delivery_mode: str | None = None,
     map_asset: str | Path | None = None,
     anchor_registry: str | Path | None = None,
     render_mode: str = "svg_base_native_overlay",
@@ -408,7 +432,7 @@ def categorical_jurisdiction_map(
     if label_strategy != "auto":
         raise ValueError("phase 1 supports label_strategy='auto' only")
 
-    theme = load_map_theme(theme_path)
+    theme = load_map_theme(theme_path, theme_data, delivery_mode)
     registry = load_anchor_registry(anchor_registry)
     category_list = _clean_categories(categories, theme)
     category_by_id = {item["id"]: item for item in category_list}
