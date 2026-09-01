@@ -11,7 +11,7 @@ if str(ROOT) not in sys.path:
 
 from scripts.consulting_layouts import SLIDE_W, SLIDE_H, add_action_title, add_footer, cover_page
 from scripts import consulting_shapes as shapes
-from scripts.consulting_shapes import add_textbox, waterfall, native_chart
+from scripts.consulting_shapes import add_textbox, harvey_ball, waterfall, native_chart
 from scripts.demo_generate_deck import generate as generate_demo
 from scripts.qa_pptx import run_qa
 
@@ -53,6 +53,13 @@ def test_native_chart_validates_series_length():
     except ValueError:
         return
     raise AssertionError("Expected ValueError")
+
+
+def test_harvey_ball_supports_editable_quarter_steps():
+    _, slide = blank_deck()
+    harvey_ball(slide, 1, 3, 25)
+    assert len(slide.shapes) == 2
+    assert slide.shapes[1].adjustments[0] == 90
 
 
 def test_theme_json_matches_shape_constants():

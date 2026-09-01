@@ -15,7 +15,10 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.consulting_layouts import SLIDE_H, SLIDE_W, add_action_title, add_footer, cover_page
+from scripts.consulting_layouts import (
+    SLIDE_H, SLIDE_W, add_action_title, add_footer, cover_page, insight_rail,
+    takeaway_bar, two_column,
+)
 from scripts.consulting_shapes import (
     add_textbox,
     benchmark_bar,
@@ -313,6 +316,7 @@ def generate(output=ROOT / "examples" / "demo_ai_transformation.pptx",
 
     slide = blank(prs)
     add_action_title(slide, "12 个优先用例可在 18 个月回收投入，并形成 22% run-rate saving")
+    exhibit_rect, insight_rect = two_column(slide, left_span=8)
     dense_table(
         slide,
         ["关键指标", "数值", "决策含义"],
@@ -322,12 +326,16 @@ def generate(output=ROOT / "examples" / "demo_ai_transformation.pptx",
             ["3 年净收益", "$18m", "税前累计 base case"],
             ["Run-rate saving", "22%", "目标流程范围"],
         ],
-        1.4, 3.0, 30.4, 8.0,
+        exhibit_rect[0], exhibit_rect[1], exhibit_rect[2], 8.0,
         column_widths=[0.28, 0.22, 0.50],
         highlight_rows=[1],
         font_size=10,
     )
-    add_textbox(slide, "建议：批准 platform-first Wave 1，并以 adoption 与 control gate 决定后续扩展。", 1.4, 12.0, 29.5, 1.0, 11, True)
+    insight_rail(slide, [
+        "回收期低于投资门槛 | 首轮预算可获批准。",
+        "价值集中于可复用流程 | 后续范围以采用和控制证据决定。",
+    ], insight_rect)
+    takeaway_bar(slide, "建议：批准 platform-first Wave 1，并以 adoption 与 control gate 决定后续扩展。")
     add_footer(slide, 2, "Illustrative portfolio baseline；Illustrative operations model", lang="zh")
 
     slide = blank(prs)

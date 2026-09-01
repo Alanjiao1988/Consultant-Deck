@@ -216,6 +216,7 @@ python scripts/qa_briefs.py <private-draft-dir>/briefs.yaml \
 11. 风险页包含概率、影响、trigger、owner 和 residual risk。
 12. 信息过多时拆页或进 appendix，不得缩小字号硬塞。
 13. 任何返回结构化语义数据的 exhibit helper 都必须将返回值交给主 assembler；assembler 必须汇总并写入 `<private-draft-dir>/output/<deck-name>.exhibits.json`，同时把路径写入相关 page brief 的 `exhibit_manifest`。不得只生成 PPTX 而丢弃 manifest。
+14. 推荐采用 `two_column()` 的“主 exhibit + 洞察栏”骨架；用 `insight_rail()` 呈现 2–4 条 insight annotations，并以 `takeaway_bar()` 明确 decision implication。
 
 有 subagent 时只并行生成 `pages/page_NN.py`，统一 `def render(slide, ctx)`；不得并发写同一 `.pptx`。主 agent 单进程装配、汇总 manifest 并写盘。
 
@@ -253,6 +254,10 @@ python scripts/qa_pptx.py <deck.pptx> \
   --facts <private-draft-dir>/evidence.json \
   --briefs <private-draft-dir>/briefs.yaml \
   --json
+```
+
+```bash
+python scripts/qa_visual.py <deck.pptx> --json
 ```
 
 Semantic exhibit QA 检查 category/legend 对应关系、coverage、as-of、anchor、evidence references、custom rationale 和 manifest 完整性。PPTX QA 检查：
@@ -301,13 +306,16 @@ Demo 和 CI 要求零 findings。真实项目 warnings 必须逐项审阅、修�
 
 ## 设计 Token
 
-| 用途 | 中文 | 西文/数字 |
+| 用途 | 字号/字重 | 颜色 |
 |---|---|---|
-| 全部文本 | Microsoft YaHei | Arial |
+| action title | 19pt bold | primary |
+| kicker / body | 11pt / 11pt | secondary / text |
+| dense table / chart label | 9pt / 9pt | text / secondary |
+| footnote | 8.5pt | light text |
 
-必须同时写入 `<a:latin typeface="Arial"/>` 与 `<a:ea typeface="Microsoft YaHei"/>`。字号：action title 18–20pt；正文 10.5–12pt；密集表格 8.5–9.5pt；图表标注 9–10pt；来源 8pt；页码 9pt。
+必须同时写入 `<a:latin typeface="Arial"/>` 与 `<a:ea typeface="Microsoft YaHei"/>`。使用 12 列栅格、0.4cm gutter 和 xs/s/m/l/xl（0.2/0.4/0.8/1.2/2.0cm）间距；内容不侵入 footer，保持约 25%–92% 内容区填充率。
 
-配色：主色 `#1F3864`，强调色 `#C00000`，灰阶 `#333333/#595959/#A6A6A6/#D9D9D9/#F2F2F2`，背景白色。地图分类可使用 `assets/theme.json` 中受控的 category palette，不得由页面模块自行定义新色。
+配色：主色/positive/highlight `#1F3864`，negative `#C00000`，neutral/benchmark 灰阶，受控 series 层级见 `assets/theme.json`。每页最多一个视觉强调点；视觉服从信息架构，不得为美观牺牲数据密度、证据链或 decision implication。
 
 ## 资源索引
 
@@ -324,5 +332,7 @@ Demo 和 CI 要求零 findings。真实项目 warnings 必须逐项审阅、修�
 - `scripts/qa_briefs.py`：生产前 brief QA；
 - `scripts/qa_exhibits.py`：数据驱动 exhibit semantic QA；
 - `scripts/qa_pptx.py`：成品数字、密度与 PPTX QA；
+- `scripts/qa_visual.py`：字体、调色板、栅格、留白与层级 QA；
+- `references/visual-system.md`：视觉系统与常见反模式；
 - `scripts/jurisdiction_map`：PowerPoint-compatible PNG fallback + SVG extension 地图；
 - `scripts/consulting_shapes.py`：可编辑 PowerPoint-native exhibits。
