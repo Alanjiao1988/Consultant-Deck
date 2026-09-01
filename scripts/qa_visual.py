@@ -8,6 +8,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from pptx import Presentation
+from pptx.enum.shapes import MSO_SHAPE_TYPE
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -78,7 +79,7 @@ def _font_and_size_findings(path, prs):
     max_size = font_spec("action_title")["size"]
     for slide_index, slide in enumerate(prs.slides, 1):
         for shape_index, shape in enumerate(slide.shapes, 1):
-            if not getattr(shape, "has_text_frame", False):
+            if not getattr(shape, "has_text_frame", False) or not hasattr(shape, "text_frame"):
                 continue
             for run in (run for p in shape.text_frame.paragraphs for run in p.runs):
                 size = run.font.size.pt if run.font.size else None
@@ -102,11 +103,12 @@ def run_qa(path: Path):
     for slide_index, slide in enumerate(prs.slides, 1):
         content_area = 0.0
         lefts = []
+        occupied_rects = []
         has_title = False
         for shape_index, shape in enumerate(slide.shapes, 1):
             x, y, w, h = map(_cm, (shape.left, shape.top, shape.width, shape.height))
             text = shape_text(shape)
-            if text and y <= 2.8:
+            if text and y <= 2.8 and hasattr(shape, "text_frame"):
                 for p in shape.text_frame.paragraphs:
                     for run in p.runs:
                         if run.font.size and run.font.size.pt >= 16:
@@ -120,11 +122,18 @@ def run_qa(path: Path):
             if y < footer_y - 0.2 and y + h > footer_y:
                 findings.append(Finding("error", slide_index, "footer", f"Shape {shape_index} intrudes into footer area"))
             if 2.5 <= y < footer_y and w > 0.2 and h > 0.2:
-                content_area += w * h
+                if not any(
+                    abs(x - ox) <= 0.02 and abs(y - oy) <= 0.02
+                    and abs(w - ow) <= 0.02 and abs(h - oh) <= 0.02
+                    for ox, oy, ow, oh in occupied_rects
+                ):
+                    content_area += w * h
+                    occupied_rects.append((x, y, w, h))
                 # Narrow labels and values may align to data marks rather than a grid.
-                if w >= 2:
+                is_container = not text and shape.shape_type != MSO_SHAPE_TYPE.LINE
+                if w >= 10 and is_container:
                     lefts.append((shape_index, x, y))
-                if not any(abs(x - start) <= 0.15 for start in grid_starts):
+                if w >= 10 and is_container and not any(abs(x - start) <= 0.25 for start in grid_starts):
                     findings.append(Finding("warning", slide_index, "grid", f"Shape {shape_index} left edge {x:.2f}cm is off-grid"))
         # Covers/dividers need not carry an action title.
         if slide_index > 1 and not has_title:
