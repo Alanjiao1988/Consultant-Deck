@@ -133,8 +133,8 @@ def harvey_ball(slide, x, y, fill_pct, diameter=0.55):
         wedge = slide.shapes.add_shape(MSO_SHAPE.PIE, Cm(x), Cm(y), d, d)
         _solid(wedge, color("highlight"))
         _line(wedge, None)
-        # Pie's first adjustment specifies the editable sweep in 1/60000 degrees.
-        wedge.adjustments[0] = fill_pct / 100
+        # python-pptx exposes the editable pie sweep in degrees.
+        wedge.adjustments[0] = fill_pct / 100 * 360
     return ring
 
 

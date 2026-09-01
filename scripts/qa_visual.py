@@ -156,7 +156,10 @@ def main(argv=None):
     else:
         for item in findings:
             print(f"{item.severity.upper()} slide {item.slide}: {item.check}: {item.message}")
-    return 1 if any(item.severity == "error" or args.fail_on_warning for item in findings) else 0
+    return 1 if any(
+        item.severity == "error" or (args.fail_on_warning and item.severity == "warning")
+        for item in findings
+    ) else 0
 
 
 if __name__ == "__main__":
