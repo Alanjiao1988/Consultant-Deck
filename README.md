@@ -216,6 +216,5 @@ The pull-request workflow:
 12. Publicly accessible paths contain no real project-state files.
 
 Generated binary PPTX files are intentionally not stored in the repository by default. Run `scripts/create_template.py`, `scripts/demo_generate_deck.py` and `scripts/demo_generate_jurisdiction_map.py` to create demo outputs locally. Store real delivery references only in the selected private state root.
-# Consultant Deck
 
-The skill includes theme-backed design tokens, a 12-column layout grid, reusable insight rails/takeaway bars, editable semantic chart helpers, and `scripts/qa_visual.py` for visual consistency QA.
+Theme-backed design tokens, a 12-column layout grid, reusable insight rails/takeaway bars, editable semantic chart helpers, and `scripts/qa_visual.py` provide consistent visual QA.

@@ -1,7 +1,7 @@
 """Reusable consulting deck layouts."""
 from pptx.util import Cm, Pt
 from pptx.dml.color import RGBColor
-from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
 from pptx.enum.text import PP_ALIGN
 from .consulting_shapes import PRIMARY, GRAY_TEXT, GRAY_2, GRAY_3, GRAY_FILL, set_font, add_textbox, _solid, _line
 from .design_tokens import TOKENS, color, font_spec, grid_columns
@@ -45,7 +45,7 @@ def add_action_title(slide, title, kicker=None, size=None, rule=True):
     if kicker:
         kicker_box = add_textbox(slide, kicker, MARGIN_L, KICKER_Y, CONTENT_W - 6.0, 0.6, size=font_spec("kicker")["size"], color=GRAY_2)
     if rule:
-        line = slide.shapes.add_connector(1, Cm(MARGIN_L), Cm(TITLE_Y + TITLE_H + TOKENS["spacing_cm"]["xs"]), Cm(MARGIN_L + CONTENT_W), Cm(TITLE_Y + TITLE_H + TOKENS["spacing_cm"]["xs"]))
+        line = slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Cm(MARGIN_L), Cm(TITLE_Y + TITLE_H + TOKENS["spacing_cm"]["xs"]), Cm(MARGIN_L + CONTENT_W), Cm(TITLE_Y + TITLE_H + TOKENS["spacing_cm"]["xs"]))
         line.line.color.rgb = RGBColor.from_string(color("primary"))
         line.line.width = Pt(0.75)
     return title_box, kicker_box
