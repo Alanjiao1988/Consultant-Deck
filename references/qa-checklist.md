@@ -165,3 +165,8 @@ python scripts/qa_map_render.py path/to/deck.pptx --json
 ```
 
 `qa_pptx.py` checks registered-number density, unsupported strong qualitative claims, fact consistency, source-line signals, terminology, fonts and bounds. `qa_exhibits.py` checks semantic exhibit contracts. `qa_map_render.py` catches blank SVG output, gross clipping and structural render failures. Warnings should be reviewed manually; errors should be fixed before delivery. Automated QA does not replace source validation, calculation review, geopolitical review or executive skim testing.
+# Visual QA
+
+- Run `python scripts/qa_visual.py <deck.pptx> --json`.
+- Resolve font sizes below 8.5pt, missing Arial/Microsoft YaHei XML, canvas/footer intrusions, missing action titles, and visually jittered alignments.
+- Review palette, grid, and whitespace warnings before delivery; visual consistency must not reduce evidence density.

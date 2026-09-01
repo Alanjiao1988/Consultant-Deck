@@ -18,7 +18,7 @@ def kpi_strip(slide, metrics, x, y, w, h=1.65):
         color = PRIMARY if sentiment == "good" else (ACCENT if sentiment == "bad" else GRAY_TEXT)
         add_textbox(slide, label, cx + 0.25, y + 0.18, card_w - 0.5, 0.35, size=8.5, color=GRAY_2)
         add_textbox(slide, value, cx + 0.25, y + 0.52, card_w - 0.5, 0.6, size=17, bold=True, color=color)
-        add_textbox(slide, note, cx + 0.25, y + 1.18, card_w - 0.5, 0.35, size=8, color=GRAY_3)
+        add_textbox(slide, note, cx + 0.25, y + 1.18, card_w - 0.5, 0.35, size=8.5, color=GRAY_3)
 
 
 def business_case_summary(slide, metrics, yearly_cashflows, x, y, w, h, unit="$m"):

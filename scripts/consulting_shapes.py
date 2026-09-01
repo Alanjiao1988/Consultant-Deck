@@ -10,15 +10,18 @@ from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.oxml.ns import qn
 from pptx.util import Cm, Pt
 
-PRIMARY = "1F3864"
-ACCENT = "C00000"
-GRAY_TEXT = "333333"
-GRAY_2 = "595959"
-GRAY_3 = "A6A6A6"
-GRAY_LINE = "D9D9D9"
-GRAY_FILL = "F2F2F2"
-FONT_LATIN = "Arial"
-FONT_EA = "Microsoft YaHei"
+from .design_tokens import TOKENS, color, font_spec
+
+# Compatibility aliases retained for existing deck modules and tests.
+PRIMARY = color("primary")
+ACCENT = color("accent")
+GRAY_TEXT = color("text")
+GRAY_2 = color("secondary_text")
+GRAY_3 = color("light_text")
+GRAY_LINE = color("line")
+GRAY_FILL = color("fill")
+FONT_LATIN = TOKENS["fonts"]["latin"]
+FONT_EA = TOKENS["fonts"]["east_asian"]
 
 
 def set_font(run, size_pt=11, bold=False, color=GRAY_TEXT, italic=False):
@@ -63,6 +66,43 @@ def _line(shape, hex_color=None, width_pt=0.75):
         shape.line.width = Pt(width_pt)
 
 
+def callout(slide, text, x, y, w, h, tone="neutral"):
+    """Add a compact, editable annotation with a semantic-color left rule."""
+    tones = {
+        "neutral": color("neutral"), "positive": color("positive"),
+        "negative": color("negative"), "highlight": color("highlight"),
+    }
+    if tone not in tones:
+        raise ValueError(f"unsupported callout tone: {tone}")
+    box = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Cm(x), Cm(y), Cm(w), Cm(h))
+    _solid(box, GRAY_FILL)
+    _line(box, None)
+    rule = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Cm(x), Cm(y), Cm(0.12), Cm(h))
+    _solid(rule, tones[tone])
+    _line(rule, None)
+    add_textbox(slide, text, x + 0.3, y + 0.12, w - 0.45, h - 0.2,
+                size=font_spec("chart_label")["size"], color=GRAY_TEXT)
+    return box
+
+
+def legend(slide, items, x, y, w):
+    """Add a token-consistent legend; items are (label, color) pairs or labels."""
+    if not items:
+        return []
+    item_w = w / len(items)
+    shapes = []
+    for index, item in enumerate(items):
+        label, item_color = item if isinstance(item, (tuple, list)) else (item, TOKENS["chart_colors"]["series"][index % len(TOKENS["chart_colors"]["series"])])
+        ix = x + index * item_w
+        swatch = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Cm(ix), Cm(y), Cm(0.22), Cm(0.22))
+        _solid(swatch, str(item_color).lstrip("#"))
+        _line(swatch, None)
+        shapes.append(swatch)
+        shapes.append(add_textbox(slide, label, ix + 0.32, y - 0.04, item_w - 0.32, 0.32,
+                                  size=font_spec("chart_label")["size"], color=GRAY_2))
+    return shapes
+
+
 def _format_number(value: Any, fmt: str | None = None) -> str:
     if value is None:
         return ""
@@ -81,12 +121,20 @@ def _format_number(value: Any, fmt: str | None = None) -> str:
 
 
 def harvey_ball(slide, x, y, fill_pct, diameter=0.55):
+    if fill_pct not in {0, 25, 50, 75, 100}:
+        raise ValueError("fill_pct must be one of 0, 25, 50, 75, or 100")
     d = Cm(diameter)
     ring = slide.shapes.add_shape(MSO_SHAPE.OVAL, Cm(x), Cm(y), d, d)
     _solid(ring, "FFFFFF")
     _line(ring, PRIMARY, 1.0)
     if fill_pct >= 100:
         _solid(ring, PRIMARY)
+    elif fill_pct:
+        wedge = slide.shapes.add_shape(MSO_SHAPE.PIE, Cm(x), Cm(y), d, d)
+        _solid(wedge, color("highlight"))
+        _line(wedge, None)
+        # Pie's first adjustment specifies the editable sweep in 1/60000 degrees.
+        wedge.adjustments[0] = fill_pct / 100
     return ring
 
 
@@ -212,16 +260,16 @@ def native_chart(slide, chart_type, categories, series, x, y, w, h, show_legend=
 
     frame = slide.shapes.add_chart(mapping[chart_type], Cm(x), Cm(y), Cm(w), Cm(h), data)
     chart = frame.chart
-    palette = [PRIMARY, "6C86B3", GRAY_3, "A9B9D6"]
+    palette = [str(value).lstrip("#") for value in TOKENS["chart_colors"]["series"]]
 
     for i, s in enumerate(chart.series):
-        color = PRIMARY if i == highlight_series else palette[i % len(palette)]
+        series_color = color("highlight") if i == highlight_series else palette[i % len(palette)]
         if chart_type == "line":
-            s.format.line.color.rgb = RGBColor.from_string(color)
+            s.format.line.color.rgb = RGBColor.from_string(series_color)
             s.format.line.width = Pt(2)
         else:
             s.format.fill.solid()
-            s.format.fill.fore_color.rgb = RGBColor.from_string(color)
+            s.format.fill.fore_color.rgb = RGBColor.from_string(series_color)
             s.format.line.fill.background()
         if show_values:
             s.data_labels.show_value = True
@@ -275,7 +323,7 @@ def combo_chart(slide, categories, column_series, line_series, x, y, w, h,
     for i, series_obj in enumerate(col_chart.series):
         series_obj.format.fill.solid()
         series_obj.format.fill.fore_color.rgb = RGBColor.from_string(
-            PRIMARY if i == 0 else "6C86B3"
+            color("highlight") if i == 0 else str(TOKENS["chart_colors"]["series"][1]).lstrip("#")
         )
         series_obj.format.line.fill.background()
         series_obj.data_labels.show_value = True
@@ -300,8 +348,8 @@ def combo_chart(slide, categories, column_series, line_series, x, y, w, h,
     )
     line_chart = line_frame.chart
     for i, series_obj in enumerate(line_chart.series):
-        color = ACCENT if i == 0 else GRAY_2
-        series_obj.format.line.color.rgb = RGBColor.from_string(color)
+        series_color = color("negative") if i == 0 else color("neutral")
+        series_obj.format.line.color.rgb = RGBColor.from_string(series_color)
         series_obj.format.line.width = Pt(2)
         series_obj.data_labels.show_value = True
         series_obj.data_labels.font.size = Pt(8.5)
@@ -346,7 +394,7 @@ def cagr_annotation(slide, start_value, end_value, periods, x1, y1, x2, y2,
 def dense_table(slide, headers, rows, x, y, w, h, column_widths=None,
                 number_formats=None, numeric_columns=None, highlight_rows=None,
                 highlight_columns=None, total_rows=None, delta_columns=None,
-                font_size=9.0):
+                font_size=None, zebra=True, first_column_emphasis=True):
     """Render a dense, editable consulting data table.
 
     `number_formats` maps column index to a Python format specifier, for example
@@ -357,6 +405,7 @@ def dense_table(slide, headers, rows, x, y, w, h, column_widths=None,
         raise ValueError("headers are required")
     if any(len(row) != len(headers) for row in rows):
         raise ValueError("every row must match header length")
+    font_size = font_spec("table_dense")["size"] if font_size is None else font_size
 
     row_count = len(rows) + 1
     col_count = len(headers)
@@ -400,8 +449,8 @@ def dense_table(slide, headers, rows, x, y, w, h, column_widths=None,
             cell = table.cell(row_idx, col_idx)
             fill = "FFFFFF"
             if source_idx in highlight_rows or col_idx in highlight_columns:
-                fill = "D6DEEC"
-            elif row_idx % 2 == 0:
+                fill = str(TOKENS["chart_colors"]["series"][4]).lstrip("#")
+            elif zebra and row_idx % 2 == 0:
                 fill = GRAY_FILL
             if is_total:
                 fill = "E8EBF1"
@@ -415,12 +464,12 @@ def dense_table(slide, headers, rows, x, y, w, h, column_widths=None,
             p.alignment = PP_ALIGN.RIGHT if col_idx in numeric_columns else PP_ALIGN.LEFT
             run = p.add_run()
             run.text = _format_number(value, number_formats.get(col_idx))
-            color = GRAY_TEXT
+            text_color = GRAY_TEXT
             if col_idx in delta_columns and isinstance(value, (int, float)):
-                color = PRIMARY if value >= 0 else ACCENT
+                text_color = color("positive") if value >= 0 else color("negative")
                 if value > 0 and not run.text.startswith("+"):
                     run.text = "+" + run.text
-            set_font(run, font_size, is_total or source_idx in highlight_rows, color)
+            set_font(run, font_size, is_total or source_idx in highlight_rows or (first_column_emphasis and col_idx == 0), text_color)
 
     return frame
 
@@ -446,11 +495,11 @@ def benchmark_bar(slide, entities, values, highlight=None, x=1.4, y=3.0, w=14.0,
     if benchmark_value is not None:
         bx = plot_x + ((benchmark_value - min_value) / span) * plot_w
         line = slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Cm(bx), Cm(y), Cm(bx), Cm(y + h))
-        line.line.color.rgb = RGBColor.from_string(ACCENT)
+        line.line.color.rgb = RGBColor.from_string(color("benchmark"))
         line.line.width = Pt(1)
         line.line.dash_style = MSO_LINE_DASH_STYLE.DASH
         add_textbox(slide, f"{benchmark_label}: {_format_number(benchmark_value, value_format)}{unit}",
-                    max(x, bx - 2.6), y - 0.55, 5.2, 0.45, 8.5, True, ACCENT, PP_ALIGN.CENTER)
+                    max(x, bx - 2.6), y - 0.55, 5.2, 0.45, 8.5, True, color("benchmark"), PP_ALIGN.CENTER)
 
     highlight_index = highlight if isinstance(highlight, int) else None
     if isinstance(highlight, str) and highlight in entities:
