@@ -47,7 +47,7 @@ Use after storyline, page briefs and evidence findings are frozen in `<private-s
 2. Do not let multiple agents write to the same `.pptx` file concurrently.
 3. Do not let multiple agents append directly to the same `*.exhibits.json`; workers return manifest records to the main assembler.
 4. Do not merge independently generated PPTX sections as the default approach; cross-file merging often causes style drift.
-5. Do not define new colors, fonts or sizing in page modules. Use existing helpers and theme tokens.
+5. Do not define colors, fonts, sizing or page-level coordinates in page modules. Use `PageCanvas`, registered layouts and semantic theme roles.
 6. Do not keep process state only in local scratch files or chat history. Persist state under a private project-state root.
 7. Do not write customer-identifiable state, evidence or manifests into this public skill repository.
 8. Do not let research workers return only narrative summaries when the page brief requires numbers, definitions, formulas or source metadata.
@@ -68,22 +68,23 @@ When generating pages in parallel, use page modules under the private draft dire
 Each page module must expose the same signature:
 
 ```python
-def render(slide, ctx):
+def render(canvas, ctx):
     ...
 ```
 
 A module may return either `None` or one or more semantic exhibit records:
 
 ```python
-def render(slide, ctx):
-    manifest = categorical_jurisdiction_map(...)
+def render(canvas, ctx):
+    manifest = canvas.qualitative_map(...)
     return [manifest]
 ```
 
 Rules:
 
-- The module receives a blank slide and a shared `ctx` object.
-- The module may only import existing repository helpers: `scripts/consulting_layouts.py`, `scripts/consulting_shapes.py`, `scripts/jurisdiction_map`, `scripts/business_case.py`, and `scripts/architecture_helpers.py`.
+- The module receives a `PageCanvas` built from the frozen page brief and a shared `ctx` object. It never receives the raw slide.
+- The module may import the restricted facade and project data types, but it may not import `Cm`, `Pt`, `RGBColor` or call `slide.shapes.add_*`.
+- The module may request semantic text/color roles and named regions only; numeric font sizes, hex colors and page-level coordinates are prohibited.
 - The module may not create or save a `Presentation` object.
 - The module must read page state from the frozen baseline or assembler-provided `ctx`; it must not mutate `baseline/`.
 - The module must render the required evidence IDs, quantification or approved qualitative contract, benchmark/comparison basis, insight annotations, implication and appendix reference defined in the page brief.
@@ -108,7 +109,7 @@ Recommended optional fields:
 
 | Field | Type | Purpose |
 |---|---|---|
-| `theme` | `dict` | Theme tokens from `assets/theme.json` |
+| `theme` | `DeckTheme` | Validated semantic theme loaded from `assets/theme.json` or a private project override |
 | `page_brief` | `dict` | Frozen page brief read from `briefs.yaml` |
 | `evidence` | `list[dict]` | Evidence findings and calculations read from `evidence.json` |
 | `assumptions` | `list[str]` | Page-level assumptions or caveats from `assumptions.md` |
@@ -117,6 +118,9 @@ Recommended optional fields:
 | `manifest_records` | `list[dict]` | Assembler-owned collection; workers must not mutate it concurrently |
 
 A page module must not invent additional required `ctx` fields without updating this schema.
+
+Before assembly, the main agent runs `python scripts/qa_source.py <pages-dir>
+--json`. Any source-contract error blocks PPTX generation.
 
 ## Manifest assembly gate
 

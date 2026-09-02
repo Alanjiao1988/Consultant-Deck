@@ -40,6 +40,9 @@ jobs:
             --fail-on-warning \
             --json
 
+      - name: Enforce visual source contract
+        run: python scripts/qa_source.py examples/pages --json
+
       - name: Generate PPTX QA report
         run: |
           python - <<'PY'
@@ -97,6 +100,22 @@ jobs:
                   print(finding)
               raise SystemExit(1)
           PY
+
+      - name: Render and inspect complete demo deck
+        run: |
+          python scripts/qa_render.py examples/demo_ai_transformation.pptx \
+            --output-dir examples/demo_ai_transformation.rendered \
+            --json
+
+      - name: Upload full-deck render review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: consulting-deck-render-review
+          path: |
+            examples/demo_ai_transformation.rendered/montage.png
+            examples/demo_ai_transformation.rendered/render-report.json
+          if-no-files-found: error
 
       - name: Generate jurisdiction map demo and manifest
         run: python scripts/demo_generate_jurisdiction_map.py

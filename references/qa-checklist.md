@@ -115,17 +115,27 @@ These are quality floors, not reasons to split facts artificially. If the topic 
 
 ## Visual QA
 
+- Deck metadata sets `visual_contract_version: 2`, `delivery_mode` and `visual_profile`.
+- Every page brief declares a registered layout, primary exhibit kind and focal region.
 - Fonts include both Arial and Microsoft YaHei in XML.
-- Layout stays within margins; automated QA uses conservative text-overflow and independent-textbox-overlap heuristics.
+- Layout stays within the 12-column grid; action titles occupy the complete registered title region.
+- Page modules contain no raw coordinates, hex colors, numeric sizes or direct `slide.shapes.add_*` calls.
+- Explicit colors come only from the semantic palette and use no more than 12 non-map colors.
+- Explicit sizes come only from the selected delivery-mode scale and use no more than 11 sizes.
+- Every analytical page has one tagged primary exhibit matching the brief and contained in its focal region.
+- No core layout repeats on more than two consecutive pages.
+- Cards use the single-shape component and stay within the delivery-mode card budget.
 - Exact alignment, page-number continuity and complex intentional layering still require rendered-image or manual review.
 - Palette uses approved theme tokens; categorical maps may use the bounded `map.category_palette` in `assets/theme.json`.
 - Charts are PowerPoint-native when possible.
+- Native chart axis IDs are valid UInt32 values with resolved cross-axis references.
 - Categorical maps use a vector SVG base plus native PowerPoint markers, labels, leader lines and insight rail; low-polygon continent shapes are not the default.
 - Source line and page number are present where required.
 - No font is reduced below the approved minimum to force excess content onto a page.
 - Dense analysis uses tables, chart-plus-table combinations, benchmark bars, driver trees, small multiples, annotated charts, bridges and insight rails rather than paragraphs.
 - If a page is unreadable, split it into two pages instead of shrinking text.
 - Rendered map review confirms recognizable geography, readable labels, no material collisions, neutral political treatment and a visible caveat.
+- Full-deck render review confirms every page rendered, no blank/overfilled pages, no edge clipping and no unplanned font substitution.
 
 ## Automated QA
 
@@ -138,6 +148,12 @@ python scripts/qa_briefs.py <private-draft-dir>/briefs.yaml \
 ```
 
 Resolve all errors before freezing the baseline. Review warnings explicitly; research-heavy evidence-budget and appendix-depth warnings should normally be fixed rather than ignored.
+
+Lint page-module source before assembly:
+
+```bash
+python scripts/qa_source.py <private-draft-dir>/pages --json
+```
 
 For data-driven exhibits such as categorical jurisdiction maps, also run semantic manifest QA:
 
@@ -164,4 +180,12 @@ For map pages, run the render smoke check and inspect the generated PNG:
 python scripts/qa_map_render.py path/to/deck.pptx --json
 ```
 
-`qa_pptx.py` checks registered-number density, unsupported strong qualitative claims, fact consistency, source-line signals, terminology, fonts and bounds. `qa_exhibits.py` checks semantic exhibit contracts. `qa_map_render.py` catches blank SVG output, gross clipping and structural render failures. Warnings should be reviewed manually; errors should be fixed before delivery. Automated QA does not replace source validation, calculation review, geopolitical review or executive skim testing.
+Render and inspect the complete deck:
+
+```bash
+python scripts/qa_render.py path/to/deck.pptx \
+  --output-dir path/to/output/rendered \
+  --json
+```
+
+`qa_pptx.py` checks registered-number density, unsupported strong qualitative claims, fact consistency, source-line signals, terminology, visual tokens, registered geometry, component metadata, chart IDs, fonts and bounds. `qa_exhibits.py` checks semantic exhibit contracts. `qa_render.py` renders every page, records font fallback and produces a montage; `qa_map_render.py` adds map-specific structural checks. Warnings should be reviewed manually; errors should be fixed before delivery. Automated QA does not replace source validation, calculation review, geopolitical review or executive skim testing.

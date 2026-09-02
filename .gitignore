@@ -6,3 +6,10 @@ render/
 *.tmp.pptx
 assets/consulting_template.pptx
 examples/*.pptx
+examples/demo_ai_transformation.briefs.yaml
+examples/demo_ai_transformation.evidence.json
+examples/demo_ai_transformation.rendered/
+examples/demo_regulatory_map.briefs.yaml
+examples/demo_regulatory_map.evidence.json
+examples/demo_regulatory_map.exhibits.json
+examples/demo_regulatory_map.rendered.png

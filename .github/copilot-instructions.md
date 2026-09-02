@@ -1,4 +1,4 @@
-Follow `SKILL.md` for PowerPoint consulting deck generation. Preserve consulting discipline: action titles, storyline, quantified exhibit plan, Evidence Research with support and counter-evidence, hard data-density gates, private project-state persistence, fact-table QA, appendix depth, Chinese-English typography with Arial + Microsoft YaHei, and automated QA with both `scripts/qa_briefs.py` and `scripts/qa_pptx.py`.
+Follow `SKILL.md` for PowerPoint consulting deck generation. Preserve consulting discipline and visual-contract v2: action titles, quantified exhibit and visual plans, Evidence Research, hard data-density gates, registered layouts, semantic tokens, private project state, appendix depth, Arial + Microsoft YaHei XML, source/PPTX/render QA.
 
 The default is a **data-rich, research-heavy consulting deck**, not a sparse conceptual presentation. Read `references/content-density.md` before generation. Use executive-brief mode only when the user explicitly asks for a short or highly concise deck.
 
@@ -14,23 +14,29 @@ Required artifacts: `storyline.md`, `briefs.yaml`, `evidence.json`, `research-lo
 
 Use the 8-step flow from `SKILL.md`:
 
-1. Clarify demand, set content-density mode and create the private draft directory.
+1. Clarify demand, set content-density and `delivery_mode`, enable `visual_contract_version: 2`, and create the private draft directory.
 2. Write storyline as action titles plus a coverage map and persist `storyline.md`.
-3. Build page briefs with required data points, quantification, concrete benchmark, comparison basis, analysis method, evidence IDs, insight annotations, decision implication and appendix link; persist `briefs.yaml`.
+3. Build page briefs with required data points, quantification, benchmark, method, evidence IDs, implication, appendix link and `visual.layout_id` / `primary_exhibit_kind` / `focal_region`; persist `briefs.yaml`.
 4. If an analytical title lacks a number/range/threshold, create a `title_quantification` task. Keep a non-numeric title only after reasonable searches and a documented rationale.
 5. Run Evidence Research. Quantitative tasks should normally return a core metric, 2–3 comparable time points, one to two comparable entities/scenarios, support evidence and counter-evidence. Persist findings to `evidence.json` and search decisions to `research-log.md`.
 6. Run `qa_briefs.py`, resolve errors and normally fix research-heavy warnings before freezing `baseline/`.
-7. Generate core and appendix pages, then run consulting, quantification and content-depth QA.
-8. Run final PPTX QA with both facts and briefs.
+7. Generate modules through `PageCanvas`, run `qa_source.py`, assemble once, then run consulting, quantification and content-depth QA.
+8. Run final PPTX QA with both facts and briefs, render every slide and inspect the montage.
 
 ```bash
 python scripts/qa_briefs.py <private-draft-dir>/briefs.yaml \
   --facts <private-draft-dir>/evidence.json \
   --json
 
+python scripts/qa_source.py <private-draft-dir>/pages --json
+
 python scripts/qa_pptx.py <deck.pptx> \
   --facts <private-draft-dir>/evidence.json \
   --briefs <private-draft-dir>/briefs.yaml \
+  --json
+
+python scripts/qa_render.py <deck.pptx> \
+  --output-dir <private-draft-dir>/output/rendered \
   --json
 ```
 
@@ -63,6 +69,7 @@ Hard prohibitions:
 - Do not generate page modules until storyline, page briefs and evidence findings are frozen.
 - Do not fabricate data, false precision or duplicate facts to satisfy density gates.
 - Do not generate concept-only pages unless explicitly requested or used as cover/section divider.
-- Do not introduce new colors, fonts or sizing outside repository helpers and theme tokens.
+- Do not introduce colors, fonts, sizing or raw coordinates outside semantic theme/layout/component code.
+- Page modules must not import `Cm`/`Pt`/`RGBColor`, call `slide.shapes.add_*` or hand-build pseudo-charts.
 - Do not store customer-identifiable information in this public skill repository.
 - Do not keep intermediate process files only locally unless using a deliberately chosen encrypted fallback.

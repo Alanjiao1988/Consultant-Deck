@@ -10,11 +10,19 @@ import argparse
 import json
 import math
 import re
+import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
 import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scripts.layout_engine import LayoutEngine, repeated_core_layout_runs
+from scripts.theme import DEFAULT_THEME, ThemeError, apply_visual_profile
 
 EXEMPT_ROLES = {"cover", "section_divider", "divider", "navigation", "agenda"}
 CONCEPT_ROLES = {"conceptual_framework", "concept", "framework"}
@@ -127,6 +135,37 @@ def run_qa(briefs_path: Path, evidence_path: Path | None = None) -> list[Finding
     appendix_pages = 0
     conceptual_pages = 0
     eligible_pages = 0
+    visual_version = deck_meta.get("visual_contract_version")
+    visual_contract_enabled = visual_version == 2
+    core_layout_ids: list[str] = []
+
+    if visual_version is not None and not visual_contract_enabled:
+        findings.append(Finding(
+            "error", None, "visual_contract_version",
+            "visual_contract_version must be 2 when supplied",
+        ))
+
+    if visual_contract_enabled:
+        delivery_mode = deck_meta.get("delivery_mode")
+        if not _nonempty(delivery_mode):
+            findings.append(Finding("error", None, "delivery_mode", "delivery_mode is required for visual contract v2"))
+        if not _nonempty(deck_meta.get("visual_profile")):
+            findings.append(Finding("error", None, "visual_profile", "visual_profile is required for visual contract v2"))
+            visual_theme = DEFAULT_THEME
+        else:
+            try:
+                visual_theme = apply_visual_profile(DEFAULT_THEME, str(deck_meta["visual_profile"]))
+            except ThemeError as exc:
+                findings.append(Finding("error", None, "visual_profile", str(exc)))
+                visual_theme = DEFAULT_THEME
+        try:
+            normalized_mode = visual_theme.normalize_delivery_mode(delivery_mode)
+        except ThemeError as exc:
+            findings.append(Finding("error", None, "delivery_mode", str(exc)))
+            normalized_mode = visual_theme.default_delivery_mode
+        engine = LayoutEngine(visual_theme, normalized_mode)
+    else:
+        engine = None
 
     if not pages:
         return [Finding("error", None, "briefs", "No pages found in briefs YAML")]
@@ -146,6 +185,46 @@ def run_qa(briefs_path: Path, evidence_path: Path | None = None) -> list[Finding
             eligible_pages += 1
         if role in CONCEPT_ROLES and bool(page.get("explicitly_requested")):
             conceptual_pages += 1
+
+        if visual_contract_enabled and engine is not None:
+            visual = page.get("visual")
+            if not isinstance(visual, dict):
+                findings.append(Finding(
+                    "error", page_num, "visual_contract",
+                    "Visual contract v2 requires a visual mapping on every page",
+                ))
+            else:
+                layout_id = str(visual.get("layout_id", "")).strip()
+                primary_kind = str(visual.get("primary_exhibit_kind", "")).strip()
+                focal_region = str(visual.get("focal_region", "")).strip()
+                if not layout_id:
+                    findings.append(Finding("error", page_num, "layout_id", "visual.layout_id is required"))
+                if not primary_kind:
+                    findings.append(Finding(
+                        "error", page_num, "primary_exhibit_kind",
+                        "visual.primary_exhibit_kind is required",
+                    ))
+                if not focal_region:
+                    findings.append(Finding("error", page_num, "focal_region", "visual.focal_region is required"))
+                if layout_id:
+                    try:
+                        spec = engine.get(layout_id, bool(page.get("kicker")))
+                    except KeyError as exc:
+                        findings.append(Finding("error", page_num, "layout_id", str(exc)))
+                    else:
+                        if primary_kind and primary_kind not in spec.allowed_primary_kinds:
+                            allowed = ", ".join(spec.allowed_primary_kinds)
+                            findings.append(Finding(
+                                "error", page_num, "primary_exhibit_kind",
+                                f"'{primary_kind}' is not allowed for layout '{layout_id}'; expected one of: {allowed}",
+                            ))
+                        if focal_region and focal_region not in spec.regions:
+                            findings.append(Finding(
+                                "error", page_num, "focal_region",
+                                f"Layout '{layout_id}' has no region '{focal_region}'",
+                            ))
+                        if role not in EXEMPT_ROLES and role != "appendix":
+                            core_layout_ids.append(layout_id)
 
         if _is_exempt(page):
             continue
@@ -248,6 +327,14 @@ def run_qa(briefs_path: Path, evidence_path: Path | None = None) -> list[Finding
             findings.append(Finding(
                 "error", None, "framework_share",
                 f"Conceptual framework pages are {share:.0%} of eligible pages; maximum is {max_framework_share:.0%}",
+            ))
+
+    if visual_contract_enabled:
+        maximum = int(engine.theme.data["visual_rules"]["max_consecutive_core_layouts"])
+        for layout_id, start, length in repeated_core_layout_runs(core_layout_ids, maximum):
+            findings.append(Finding(
+                "error", None, "visual_variety",
+                f"Layout '{layout_id}' repeats for {length} consecutive core pages starting at core-page position {start}; maximum is {maximum}",
             ))
 
     return findings

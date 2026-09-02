@@ -15,7 +15,14 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.consulting_layouts import SLIDE_H, SLIDE_W, add_action_title, add_footer, cover_page
+from scripts.consulting_layouts import (
+    SLIDE_H,
+    SLIDE_W,
+    add_action_title,
+    add_footer,
+    cover_page,
+    layout_regions,
+)
 from scripts.consulting_shapes import (
     add_textbox,
     benchmark_bar,
@@ -130,13 +137,21 @@ def build_demo_evidence():
 
 def build_demo_briefs():
     return {
+        "visual_contract_version": 2,
         "content_density_target": "research-heavy",
+        "delivery_mode": "pre_read",
+        "visual_profile": "analytical_blue",
         "max_framework_share": 0.25,
         "pages": [
             {
                 "page": 1,
                 "page_role": "cover",
                 "action_title": "Data-rich AI transformation demo",
+                "visual": {
+                    "layout_id": "cover",
+                    "primary_exhibit_kind": "cover",
+                    "focal_region": "primary",
+                },
             },
             {
                 "page": 2,
@@ -150,6 +165,11 @@ def build_demo_briefs():
                 "benchmark": {"type": "investment hurdle", "threshold": "payback below 24 months"},
                 "analysis_method": "executive synthesis",
                 "primary_exhibit": "four-row decision metric table",
+                "visual": {
+                    "layout_id": "table_focus",
+                    "primary_exhibit_kind": "dense_table",
+                    "focal_region": "primary",
+                },
                 "insight_annotations": ["Value is concentrated in the first wave", "Payback remains inside a 24-month hurdle"],
                 "decision_implication": "Approve the platform-first first wave and evidence-gated scaling",
                 "data_source": ["Illustrative portfolio baseline", "Illustrative operations model"],
@@ -170,6 +190,12 @@ def build_demo_briefs():
                 "benchmark": {"type": "internal historical", "value": "FY2022 baseline"},
                 "analysis_method": "combo trend plus CAGR",
                 "primary_exhibit": "column and line combo chart",
+                "visual": {
+                    "layout_id": "chart_rail",
+                    "primary_exhibit_kind": "native_chart",
+                    "focal_region": "primary",
+                    "secondary_components": ["insight_rail"],
+                },
                 "insight_annotations": ["Volume more than doubles", "Automation reaches 27% by FY2025"],
                 "decision_implication": "Build reusable controls before volume exceeds the current operating model",
                 "data_source": ["Illustrative operations baseline", "Illustrative operations model"],
@@ -190,6 +216,12 @@ def build_demo_briefs():
                 "benchmark": {"entities": ["Peer A", "Peer B", "Peer C"], "value": "35% median"},
                 "analysis_method": "horizontal benchmark",
                 "primary_exhibit": "benchmark bar with median line",
+                "visual": {
+                    "layout_id": "chart_rail",
+                    "primary_exhibit_kind": "benchmark_bar",
+                    "focal_region": "primary",
+                    "secondary_components": ["insight_rail"],
+                },
                 "insight_annotations": ["Company trails the median", "Peer dispersion indicates a reachable range"],
                 "decision_implication": "Use 35% as the first operating target rather than the maximum peer value",
                 "data_source": ["Illustrative peer benchmark"],
@@ -210,6 +242,11 @@ def build_demo_briefs():
                 "benchmark": {"type": "share of total", "value": "$15m of $24m"},
                 "analysis_method": "driver tree",
                 "primary_exhibit": "quantified TCO driver tree",
+                "visual": {
+                    "layout_id": "architecture",
+                    "primary_exhibit_kind": "driver_tree",
+                    "focal_region": "primary",
+                },
                 "insight_annotations": ["Platform and delivery dominate spend", "Change cost remains material at $3m"],
                 "decision_implication": "Govern platform scope and delivery productivity as separate value levers",
                 "data_source": ["Illustrative cost model"],
@@ -230,6 +267,11 @@ def build_demo_briefs():
                 "benchmark": {"type": "first-wave threshold", "threshold": "readiness above 70%"},
                 "analysis_method": "dense portfolio table",
                 "primary_exhibit": "eight-row data table",
+                "visual": {
+                    "layout_id": "table_focus",
+                    "primary_exhibit_kind": "dense_table",
+                    "focal_region": "primary",
+                },
                 "insight_annotations": ["RM copilot has the highest value", "Call summary has the highest readiness"],
                 "decision_implication": "Scale the top three while remediating external-channel controls",
                 "data_source": ["Illustrative use-case scoring"],
@@ -250,6 +292,11 @@ def build_demo_briefs():
                 "benchmark": {"type": "base case", "value": "60% adoption"},
                 "analysis_method": "scenario table",
                 "primary_exhibit": "three-scenario dense table",
+                "visual": {
+                    "layout_id": "table_focus",
+                    "primary_exhibit_kind": "dense_table",
+                    "focal_region": "primary",
+                },
                 "insight_annotations": ["Adoption is the largest value lever", "Downside payback extends to 30 months"],
                 "decision_implication": "Tie funding releases to adoption evidence",
                 "data_source": ["Illustrative sensitivity model"],
@@ -270,6 +317,11 @@ def build_demo_briefs():
                 "benchmark": {"type": "exit criteria", "threshold": "70%, 85%, 95%"},
                 "analysis_method": "detailed roadmap table",
                 "primary_exhibit": "wave workplan table",
+                "visual": {
+                    "layout_id": "roadmap",
+                    "primary_exhibit_kind": "roadmap",
+                    "focal_region": "primary",
+                },
                 "insight_annotations": ["Scope expands after each gate", "Spend is staged rather than committed upfront"],
                 "decision_implication": "Release each wave only after the prior exit gate is met",
                 "data_source": ["Illustrative delivery plan"],
@@ -312,7 +364,14 @@ def generate(output=ROOT / "examples" / "demo_ai_transformation.pptx",
     )
 
     slide = blank(prs)
-    add_action_title(slide, "12 个优先用例可在 18 个月回收投入，并形成 22% run-rate saving")
+    layout_id = "table_focus"
+    regions = layout_regions(layout_id)
+    primary = regions.region("primary")
+    add_action_title(
+        slide,
+        "12 个优先用例可在 18 个月回收投入，并形成 22% run-rate saving",
+        layout_id=layout_id,
+    )
     dense_table(
         slide,
         ["关键指标", "数值", "决策含义"],
@@ -322,55 +381,90 @@ def generate(output=ROOT / "examples" / "demo_ai_transformation.pptx",
             ["3 年净收益", "$18m", "税前累计 base case"],
             ["Run-rate saving", "22%", "目标流程范围"],
         ],
-        1.4, 3.0, 30.4, 8.0,
+        primary.x, primary.y + 0.25, primary.w, 8.0,
         column_widths=[0.28, 0.22, 0.50],
         highlight_rows=[1],
-        font_size=10,
+        layout_id=layout_id,
     )
-    add_textbox(slide, "建议：批准 platform-first Wave 1，并以 adoption 与 control gate 决定后续扩展。", 1.4, 12.0, 29.5, 1.0, 11, True)
+    add_textbox(
+        slide,
+        "建议：批准 platform-first Wave 1，并以 adoption 与 control gate 决定后续扩展。",
+        primary.x,
+        primary.y + 8.7,
+        primary.w,
+        1.0,
+        text_role="body",
+        bold=True,
+        component_kind="decision_summary",
+        component_role="support",
+        layout_id=layout_id,
+    )
     add_footer(slide, 2, "Illustrative portfolio baseline；Illustrative operations model", lang="zh")
 
     slide = blank(prs)
-    add_action_title(slide, "业务量从 48 增至 105，约 29.8% CAGR 支撑平台化投资")
+    layout_id = "chart_rail"
+    regions = layout_regions(layout_id)
+    primary = regions.region("primary")
+    insight = regions.region("insight")
+    add_action_title(slide, "业务量从 48 增至 105，约 29.8% CAGR 支撑平台化投资", layout_id=layout_id)
     native_chart(
         slide,
         "combo",
         ["FY2022", "FY2023", "FY2024", "FY2025"],
         [("Workflow volume", [48, 62, 81, 105])],
-        1.4, 3.0, 21.5, 10.5,
+        primary.x, primary.y + 0.25, primary.w, 10.5,
         secondary_series=[("Automation rate", [8, 12, 18, 27])],
         value_format="0",
         secondary_value_format='0"%"',
+        layout_id=layout_id,
     )
-    cagr_annotation(slide, 48, 105, 3, 3.0, 4.2, 18.8, 4.2)
-    add_textbox(slide, "105", 24.2, 3.4, 3.0, 0.7, 15, True)
-    add_textbox(slide, "FY2025 workflow volume", 24.2, 4.1, 6.2, 0.6, 9)
-    add_textbox(slide, "27%", 24.2, 5.3, 3.0, 0.7, 15, True)
-    add_textbox(slide, "FY2025 automation rate", 24.2, 6.0, 6.2, 0.6, 9)
-    add_textbox(slide, "29.8%", 24.2, 7.2, 3.0, 0.7, 15, True)
-    add_textbox(slide, "FY2022-FY2025 CAGR", 24.2, 7.9, 6.2, 0.6, 9)
+    cagr_annotation(slide, 48, 105, 3, primary.x + 1.6, primary.y + 1.45, primary.right - 2.4, primary.y + 1.45)
+    rail_x = insight.x + 0.25
+    add_textbox(slide, "105", rail_x, insight.y + 0.4, insight.w - 0.5, 0.7, text_role="hero_metric", bold=True)
+    add_textbox(slide, "FY2025 workflow volume", rail_x, insight.y + 1.15, insight.w - 0.5, 0.6, text_role="chart_label")
+    add_textbox(slide, "27%", rail_x, insight.y + 2.3, insight.w - 0.5, 0.7, text_role="hero_metric", bold=True)
+    add_textbox(slide, "FY2025 automation rate", rail_x, insight.y + 3.05, insight.w - 0.5, 0.6, text_role="chart_label")
+    add_textbox(slide, "29.8%", rail_x, insight.y + 4.2, insight.w - 0.5, 0.7, text_role="hero_metric", bold=True)
+    add_textbox(slide, "FY2022-FY2025 CAGR", rail_x, insight.y + 4.95, insight.w - 0.5, 0.6, text_role="chart_label")
     add_footer(slide, 3, "Illustrative operations baseline；team calculation", lang="zh")
 
     slide = blank(prs)
-    add_action_title(slide, "当前 31% 指标低于 35% peer median，差距集中在可复用流程")
+    layout_id = "chart_rail"
+    regions = layout_regions(layout_id)
+    primary = regions.region("primary")
+    insight = regions.region("insight")
+    add_action_title(slide, "当前 31% 指标低于 35% peer median，差距集中在可复用流程", layout_id=layout_id)
     benchmark_bar(
         slide,
         ["Illustrative bank", "Peer A", "Peer B", "Peer C"],
         [31, 42, 37, 28],
         highlight="Illustrative bank",
-        x=1.4, y=3.2, w=22.0, h=9.0,
+        x=primary.x, y=primary.y + 0.35, w=primary.w, h=9.0,
         benchmark_value=35,
         benchmark_label="Peer median",
         value_format=".0f",
         unit="%",
+        layout_id=layout_id,
     )
-    add_textbox(slide, "4 pts", 25.2, 3.4, 4.0, 0.8, 16, True)
-    add_textbox(slide, "gap to peer median", 25.2, 4.2, 6.0, 0.6, 9)
-    add_textbox(slide, "建议先以 35% 作为运营目标，而不是直接追赶 42% 的最高同业值。", 25.2, 5.4, 6.2, 2.0, 10)
+    rail_x = insight.x + 0.25
+    add_textbox(slide, "4 pts", rail_x, insight.y + 0.4, insight.w - 0.5, 0.8, text_role="hero_metric", bold=True)
+    add_textbox(slide, "gap to peer median", rail_x, insight.y + 1.2, insight.w - 0.5, 0.6, text_role="chart_label")
+    add_textbox(
+        slide,
+        "建议先以 35% 作为运营目标，而不是直接追赶 42% 的最高同业值。",
+        rail_x,
+        insight.y + 2.4,
+        insight.w - 0.5,
+        2.0,
+        text_role="body",
+    )
     add_footer(slide, 4, "Illustrative peer benchmark；示意数据", lang="zh")
 
     slide = blank(prs)
-    add_action_title(slide, "Platform 与 delivery 合计 $15m，占三年 $24m TCO 的主要部分")
+    layout_id = "architecture"
+    regions = layout_regions(layout_id)
+    primary = regions.region("primary")
+    add_action_title(slide, "Platform 与 delivery 合计 $15m，占三年 $24m TCO 的主要部分", layout_id=layout_id)
     driver_tree(
         slide,
         {
@@ -385,12 +479,13 @@ def generate(output=ROOT / "examples" / "demo_ai_transformation.pptx",
                 {"label": "Change", "value": 3, "prefix": "$", "unit": "m"},
             ],
         },
-        x=1.4, y=3.0, w=20.5, h=10.0, node_w=4.2, node_h=1.25,
+        x=primary.x, y=primary.y + 0.25, w=20.5, h=10.0, node_w=4.2, node_h=1.25,
+        layout_id=layout_id,
     )
-    add_textbox(slide, "$15m", 24.0, 3.5, 4.5, 0.8, 17, True)
-    add_textbox(slide, "Platform + delivery", 24.0, 4.3, 6.5, 0.6, 9)
-    add_textbox(slide, "$9m", 24.0, 5.6, 4.5, 0.8, 17, True)
-    add_textbox(slide, "Data + change", 24.0, 6.4, 6.5, 0.6, 9)
+    add_textbox(slide, "$15m", primary.x + 22.6, primary.y + 0.7, 4.5, 0.8, text_role="hero_metric", bold=True)
+    add_textbox(slide, "Platform + delivery", primary.x + 22.6, primary.y + 1.5, 6.5, 0.6, text_role="chart_label")
+    add_textbox(slide, "$9m", primary.x + 22.6, primary.y + 2.8, 4.5, 0.8, text_role="hero_metric", bold=True)
+    add_textbox(slide, "Data + change", primary.x + 22.6, primary.y + 3.6, 6.5, 0.6, text_role="chart_label")
     add_footer(slide, 5, "Illustrative cost model；团队假设", lang="zh")
 
     use_case_rows = [
@@ -404,21 +499,27 @@ def generate(output=ROOT / "examples" / "demo_ai_transformation.pptx",
         ["Marketing content", "$1.2m", "63%", "External"],
     ]
     slide = blank(prs)
-    add_action_title(slide, "8 个候选用例中，前 3 个兼具 $3.2m–$5.8m 价值与 74%–91% 就绪度")
+    layout_id = "table_focus"
+    regions = layout_regions(layout_id)
+    primary = regions.region("primary")
+    add_action_title(slide, "8 个候选用例中，前 3 个兼具 $3.2m–$5.8m 价值与 74%–91% 就绪度", layout_id=layout_id)
     dense_table(
         slide,
         ["Use case", "Annual value", "Readiness", "Exposure"],
         use_case_rows,
-        1.4, 3.0, 30.4, 11.8,
+        primary.x, primary.y + 0.25, primary.w, 11.8,
         column_widths=[0.38, 0.20, 0.18, 0.24],
         numeric_columns=[1, 2],
         highlight_rows=[0, 1, 2],
-        font_size=9.2,
+        layout_id=layout_id,
     )
     add_footer(slide, 6, "Illustrative use-case scoring；示意数据", lang="zh")
 
     slide = blank(prs)
-    add_action_title(slide, "采用率从 40% 提升至 80% 时，净收益由 $10m 增至 $26m")
+    layout_id = "table_focus"
+    regions = layout_regions(layout_id)
+    primary = regions.region("primary")
+    add_action_title(slide, "采用率从 40% 提升至 80% 时，净收益由 $10m 增至 $26m", layout_id=layout_id)
     dense_table(
         slide,
         ["Scenario", "Adoption", "3-year net benefit", "Payback"],
@@ -427,17 +528,32 @@ def generate(output=ROOT / "examples" / "demo_ai_transformation.pptx",
             ["Base", "60%", "$18m", "18 个月"],
             ["Upside", "80%", "$26m", "12 个月"],
         ],
-        1.4, 3.0, 30.4, 7.2,
+        primary.x, primary.y + 0.25, primary.w, 7.2,
         column_widths=[0.28, 0.22, 0.28, 0.22],
         highlight_rows=[1],
         numeric_columns=[1, 2, 3],
-        font_size=10,
+        layout_id=layout_id,
     )
-    add_textbox(slide, "Adoption 是最大价值杠杆；建议把后续资金释放与 60% base-case adoption 证据绑定。", 1.4, 11.2, 30.0, 1.2, 10.5, True)
+    add_textbox(
+        slide,
+        "Adoption 是最大价值杠杆；建议把后续资金释放与 60% base-case adoption 证据绑定。",
+        primary.x,
+        primary.y + 8.45,
+        primary.w,
+        1.2,
+        text_role="body",
+        bold=True,
+        component_kind="decision_summary",
+        component_role="support",
+        layout_id=layout_id,
+    )
     add_footer(slide, 7, "Illustrative sensitivity model；A1", lang="zh")
 
     slide = blank(prs)
-    add_action_title(slide, "三波共覆盖 54 个系统、投入 $9.5m，并把 exit gate 提升至 95%")
+    layout_id = "roadmap"
+    regions = layout_regions(layout_id)
+    primary = regions.region("primary")
+    add_action_title(slide, "三波共覆盖 54 个系统、投入 $9.5m，并把 exit gate 提升至 95%", layout_id=layout_id)
     dense_table(
         slide,
         ["Wave", "Systems", "Spend", "Exit gate", "Decision gate"],
@@ -446,15 +562,17 @@ def generate(output=ROOT / "examples" / "demo_ai_transformation.pptx",
             ["Wave 2", "18 个系统", "$3.1m", "85%", "Reuse proven"],
             ["Wave 3", "24 个系统", "$4.0m", "95%", "Scale approved"],
         ],
-        1.4, 3.0, 30.4, 7.5,
+        primary.x, primary.y + 0.25, primary.w, 7.5,
         column_widths=[0.16, 0.18, 0.16, 0.18, 0.32],
         highlight_rows=[0],
         numeric_columns=[1, 2, 3],
-        font_size=9.8,
+        component_role="support",
+        layout_id=layout_id,
     )
-    add_textbox(slide, "54 个系统", 2.0, 11.5, 5.0, 0.8, 16, True)
-    add_textbox(slide, "$9.5m", 11.0, 11.5, 4.0, 0.8, 16, True)
-    add_textbox(slide, "95% final gate", 20.0, 11.5, 5.5, 0.8, 16, True)
+    metric_y = primary.y + 8.75
+    add_textbox(slide, "54 个系统", primary.x + 0.6, metric_y, 5.0, 0.8, text_role="hero_metric", bold=True, component_kind="roadmap", component_role="primary", layout_id=layout_id)
+    add_textbox(slide, "$9.5m", primary.x + 9.6, metric_y, 4.0, 0.8, text_role="hero_metric", bold=True, component_kind="roadmap", component_role="primary", layout_id=layout_id)
+    add_textbox(slide, "95% final gate", primary.x + 18.6, metric_y, 5.5, 0.8, text_role="hero_metric", bold=True, component_kind="roadmap", component_role="primary", layout_id=layout_id)
     add_footer(slide, 8, "Illustrative delivery plan；A2", lang="zh")
 
     output = Path(output)
