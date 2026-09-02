@@ -195,10 +195,17 @@ python scripts/qa_briefs.py <private-draft-dir>/briefs.yaml \
 
 - `dense_table()`：详细业务数据表；
 - `benchmark_bar()`：同业/阈值横向对标；
-- `driver_tree()`：收入、价值、TCO 等量化拆解；
+- `driver_tree()`：收入、价值、TCO 等量化拆解（支持 `operator` 符号与重点高亮）；
 - `native_chart()` 的 `bar_h`、`area_stacked`、`combo`；
-- `cagr_annotation()`：自动计算 CAGR；
-- `chart_with_data_table()`：图形趋势 + 精确值；
+- `cagr_annotation()`：自动计算 CAGR 并绘制指标箭头；
+- `chart_with_data_table()`：图形趋势 + 精确值双轨展示；
+- `hero_metric_card()` 与 `badge_pill()`：大数 KPI 与趋势增减胶囊徽章；
+- `callout_box()` 与 `key_takeaway_banner()`：高亮 So-What / 核心建议卡片与沉底结论栏；
+- `three_column_cards()` / `four_column_cards()`：结构化多支柱 / 业务线卡片网格；
+- `before_after_split()`：As-Is 现状 vs To-Be 目标态转型对比；
+- `chevron_process_flow()`：分阶段实施演进与门控流程图；
+- `layered_architecture(side_pillars=...)`：带纵向治理/安全贯穿支柱的分层架构；
+- `capability_map(show_legend=True)`：带 0–5 级成熟度标准图例的热力图；
 - `categorical_jurisdiction_map()`：单一分类维度、少量代表性辖区的定性地理页。
 
 页面生成硬规则：

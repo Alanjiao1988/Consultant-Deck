@@ -46,14 +46,14 @@ def generate(
     prs.slide_height = Cm(SLIDE_H)
     slide = prs.slides.add_slide(prs.slide_layouts[6])
 
-    kicker = slide.shapes.add_textbox(Cm(1.2), Cm(0.55), Cm(8.0), Cm(0.35))
-    kicker.text_frame.margin_left = kicker.text_frame.margin_right = 0
+    kicker = slide.shapes.add_textbox(Cm(1.2), Cm(0.55), Cm(8.0), Cm(0.45))
+    kicker.text_frame.margin_left = kicker.text_frame.margin_right = kicker.text_frame.margin_top = kicker.text_frame.margin_bottom = 0
     run = kicker.text_frame.paragraphs[0].add_run()
     run.text = "GLOBAL REGULATORY MAP"
     _set_font(run, 8.5, True, "595959")
 
-    title = slide.shapes.add_textbox(Cm(1.2), Cm(1.05), Cm(31.0), Cm(1.25))
-    title.text_frame.margin_left = title.text_frame.margin_right = 0
+    title = slide.shapes.add_textbox(Cm(1.2), Cm(1.05), Cm(31.0), Cm(1.45))
+    title.text_frame.margin_left = title.text_frame.margin_right = title.text_frame.margin_top = title.text_frame.margin_bottom = 0
     title.text_frame.word_wrap = True
     run = title.text_frame.paragraphs[0].add_run()
     run.text = "Across 24 reviewed markets, strict localization remains concentrated in regulated workloads rather than the global default"
@@ -155,13 +155,13 @@ def generate(
         page=1,
     )
 
-    source = slide.shapes.add_textbox(Cm(1.2), Cm(18.15), Cm(27.0), Cm(0.32))
-    source.text_frame.margin_left = source.text_frame.margin_right = 0
+    source = slide.shapes.add_textbox(Cm(1.2), Cm(18.15), Cm(27.0), Cm(0.45))
+    source.text_frame.margin_left = source.text_frame.margin_right = source.text_frame.margin_top = source.text_frame.margin_bottom = 0
     r = source.text_frame.paragraphs[0].add_run()
     r.text = "Source: illustrative evidence records F101–F106; Natural Earth public-domain landmass base"
     _set_font(r, 7.0, False, "595959")
-    page_no = slide.shapes.add_textbox(Cm(31.0), Cm(18.05), Cm(1.4), Cm(0.35))
-    page_no.text_frame.margin_left = page_no.text_frame.margin_right = 0
+    page_no = slide.shapes.add_textbox(Cm(31.0), Cm(18.05), Cm(1.4), Cm(0.45))
+    page_no.text_frame.margin_left = page_no.text_frame.margin_right = page_no.text_frame.margin_top = page_no.text_frame.margin_bottom = 0
     page_no.text_frame.paragraphs[0].alignment = PP_ALIGN.RIGHT
     r = page_no.text_frame.paragraphs[0].add_run()
     r.text = "01"

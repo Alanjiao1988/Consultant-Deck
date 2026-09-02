@@ -226,6 +226,22 @@ Do not use a map to compare numeric magnitudes; use a benchmark bar, small multi
 
 Use `scripts/jurisdiction_map.py` with the default `svg_base_native_overlay` mode. The SVG landmass remains vector-sharp while markers, labels, leader lines and the insight rail remain editable PowerPoint shapes. See `references/jurisdiction-map.md`.
 
+## Multi-column structured cards
+
+Use `three_column_cards()` or `four_column_cards()` in `scripts/consulting_layouts.py` for structured 3-pillar or 4-workstream pages. Each card includes a top accent strip, optional category tag, bold title, subtitle, and structured bullets.
+
+## Before vs. After transformation split
+
+Use `before_after_split()` in `scripts/consulting_layouts.py` for As-Is vs. To-Be operating model shifts. Contrasts current baseline and friction points on the left with target state benefits on the right, connected by a central transition indicator.
+
+## Hero metric card and trend pills
+
+Use `hero_metric_card()` and `badge_pill()` in `scripts/consulting_shapes.py` for executive KPI summaries. Emphasizes big numbers with unit alignment, category hierarchy, and sentiment-colored trend badges (e.g., `▲ +15% YoY` or `▼ -3.2%`).
+
+## Chevron process flow
+
+Use `chevron_process_flow()` in `scripts/consulting_shapes.py` for phased transformation approaches, implementation sequencing, or governance approval gates. Supports highlighted active steps and directional step arrows.
+
 ## Source and methodology appendix
 
 Use a structured table with fact ID, metric, definition, period, value, source, retrieval date, calculation basis and pages used. For derived calculations, show formulas and input fact IDs. This page should make the core analysis auditable.

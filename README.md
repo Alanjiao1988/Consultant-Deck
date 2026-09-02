@@ -95,17 +95,25 @@ Every core page should normally include:
 
 Concept-only pages are not allowed by default. Covers, section dividers and explicitly requested conceptual frameworks are exceptions. Missing data must trigger more research, a weaker conclusion or page removal—never invented numbers.
 
-## Data-exhibit helpers
+## Data-exhibit and layout helpers
 
-The main PowerPoint-native helpers in `scripts/consulting_shapes.py` include:
+The PowerPoint-native helpers in `scripts/consulting_shapes.py` and `scripts/consulting_layouts.py` include:
 
-- `dense_table()` for detailed editable business tables;
+- `dense_table()` for detailed editable business tables with numeric alignments and deltas;
 - `benchmark_bar()` for peer and threshold comparisons;
-- `driver_tree()` for quantified value, revenue or TCO decomposition;
+- `driver_tree()` for quantified value, revenue or TCO decomposition with operator badges and highlight states;
 - `native_chart()` with `column`, `bar_h`, `stacked_bar`, `line`, `area_stacked` and `combo` modes;
-- `cagr_annotation()` for calculated trend labels;
+- `cagr_annotation()` for calculated trend arrows and labels;
 - `chart_with_data_table()` for visual trend plus exact values;
-- existing waterfall, 2x2, option-evaluation, risk and RACI helpers.
+- `hero_metric_card()` & `badge_pill()` for high-impact KPI figures and trend badges;
+- `callout_box()` & `key_takeaway_banner()` for highlighted So-What conclusion containers;
+- `three_column_cards()` & `four_column_cards()` for multi-pillar card grids;
+- `before_after_split()` for As-Is vs. To-Be operating transformation comparisons;
+- `chevron_process_flow()` for phased transformation approaches with active highlights;
+- `layered_architecture(side_pillars=...)` for technical architectures with governance pillars;
+- `capability_map(show_legend=True)` for heatmaps with 0-5 maturity scale legends;
+- `apply_theme()` / `load_theme()` with built-in firm presets (`mckinsey`, `bcg`, `bain`, `tech`);
+- existing waterfall (with cascade connectors), 2x2, option-evaluation, risk and RACI helpers.
 
 `scripts/jurisdiction_map.py` adds `categorical_jurisdiction_map()` for qualitative geography pages. It embeds a vector SVG landmass and keeps the business overlay editable. The helper is intentionally limited to a single classification dimension, no more than 6 categories and no more than 12 representative markers. Numeric geography comparisons should still use benchmark bars, small multiples or tables. See `references/jurisdiction-map.md`.
 

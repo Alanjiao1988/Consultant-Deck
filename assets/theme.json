@@ -11,6 +11,78 @@
     "line": "#D9D9D9",
     "fill": "#F2F2F2"
   },
+  "presets": {
+    "mckinsey": {
+      "name": "McKinsey Navy",
+      "colors": {
+        "primary": "#1F3864",
+        "accent": "#C00000",
+        "text": "#333333",
+        "secondary_text": "#595959",
+        "light_text": "#A6A6A6",
+        "line": "#D9D9D9",
+        "fill": "#F4F5F7",
+        "tint": "#D6DEEC"
+      }
+    },
+    "bcg": {
+      "name": "BCG Emerald",
+      "colors": {
+        "primary": "#004D40",
+        "accent": "#E65100",
+        "text": "#263238",
+        "secondary_text": "#546E7A",
+        "light_text": "#90A4AE",
+        "line": "#CFD8DC",
+        "fill": "#ECEFF1",
+        "tint": "#C8E6C9"
+      }
+    },
+    "bain": {
+      "name": "Bain Crimson",
+      "colors": {
+        "primary": "#CC0000",
+        "accent": "#1F3864",
+        "text": "#212121",
+        "secondary_text": "#424242",
+        "light_text": "#9E9E9E",
+        "line": "#E0E0E0",
+        "fill": "#F5F5F5",
+        "tint": "#FFCDD2"
+      }
+    },
+    "tech": {
+      "name": "Modern Slate & Blue",
+      "colors": {
+        "primary": "#0F172A",
+        "accent": "#0284C7",
+        "text": "#1E293B",
+        "secondary_text": "#475569",
+        "light_text": "#94A3B8",
+        "line": "#E2E8F0",
+        "fill": "#F8FAFC",
+        "tint": "#BAE6FD"
+      }
+    }
+  },
+  "chart_palettes": {
+    "categorical": ["#1F3864", "#2E6B9E", "#5B9BD5", "#8FAADC", "#B4C6E7", "#D6DEEC"],
+    "diverging": {"positive": "#2E7D32", "negative": "#C00000", "neutral": "#757575"},
+    "comparison": {"hero": "#1F3864", "peer": "#A6A6A6", "benchmark": "#C00000"}
+  },
+  "typography": {
+    "fonts": {"latin": "Arial", "east_asian": "Microsoft YaHei"},
+    "sizes_pt": {
+      "cover_title": 30,
+      "section_title": 22,
+      "action_title": 19,
+      "card_title": 11,
+      "body": 9.5,
+      "body_dense": 8.5,
+      "footer": 8,
+      "hero_metric": 22
+    }
+  },
   "map": {
     "background": "#FFFFFF",
     "land": "#E8EBF1",

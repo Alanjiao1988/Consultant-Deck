@@ -1,0 +1,287 @@
+content_density_target: research-heavy
+max_framework_share: 0.25
+pages:
+- page: 1
+  page_role: cover
+  action_title: Data-rich AI transformation demo
+- page: 2
+  page_role: core_argument
+  key_question: What should the executive team approve?
+  action_title: 12 个优先用例可在 18 个月回收投入，并形成 22% run-rate saving
+  evidence_ids:
+  - F001
+  - F002
+  - F003
+  - F004
+  - F004A
+  required_data_points:
+  - 12 prioritized use cases
+  - 18-month payback
+  - $18m net benefit
+  - 22% saving
+  quantification:
+    baseline: current fragmented pilots
+    target: 12 use cases
+    gap: 18-month payback
+  comparison_basis:
+    type: baseline_to_target
+  benchmark:
+    type: investment hurdle
+    threshold: payback below 24 months
+  analysis_method: executive synthesis
+  primary_exhibit: four-row decision metric table
+  insight_annotations:
+  - Value is concentrated in the first wave
+  - Payback remains inside a 24-month hurdle
+  decision_implication: Approve the platform-first first wave and evidence-gated scaling
+  data_source:
+  - Illustrative portfolio baseline
+  - Illustrative operations model
+  caveat: Illustrative assumptions require client validation
+  appendix_link: A1-A2
+  content_density_target: research-heavy
+  unresolved_gaps: []
+- page: 3
+  page_role: core_argument
+  key_question: How fast is the target workload and automation base growing?
+  action_title: 业务量从 48 增至 105，约 29.8% CAGR 支撑平台化投资
+  evidence_ids:
+  - F005
+  - F006
+  - F007
+  - F008
+  - F009
+  - F010
+  - F011
+  - F012
+  - C001
+  required_data_points:
+  - four-year workflow volume
+  - four-year automation rate
+  - calculated CAGR
+  quantification:
+    baseline: 48
+    target: 105
+    gap: 29.8% CAGR
+  comparison_basis:
+    type: historical trend
+    periods:
+    - FY2022
+    - FY2023
+    - FY2024
+    - FY2025
+  benchmark:
+    type: internal historical
+    value: FY2022 baseline
+  analysis_method: combo trend plus CAGR
+  primary_exhibit: column and line combo chart
+  insight_annotations:
+  - Volume more than doubles
+  - Automation reaches 27% by FY2025
+  decision_implication: Build reusable controls before volume exceeds the current
+    operating model
+  data_source:
+  - Illustrative operations baseline
+  - Illustrative operations model
+  caveat: Volume and automation are illustrative
+  appendix_link: A1
+  content_density_target: research-heavy
+  unresolved_gaps: []
+- page: 4
+  page_role: core_argument
+  key_question: Where does current performance sit against peers?
+  action_title: 当前 31% 指标低于 35% peer median，差距集中在可复用流程
+  evidence_ids:
+  - F013
+  - F014
+  - F015
+  - F016
+  - F017
+  required_data_points:
+  - company value
+  - three peer values
+  - peer median
+  quantification:
+    baseline: 31%
+    target: 35%+
+    gap: 4 percentage points
+  comparison_basis:
+    type: peer benchmark
+  benchmark:
+    entities:
+    - Peer A
+    - Peer B
+    - Peer C
+    value: 35% median
+  analysis_method: horizontal benchmark
+  primary_exhibit: benchmark bar with median line
+  insight_annotations:
+  - Company trails the median
+  - Peer dispersion indicates a reachable range
+  decision_implication: Use 35% as the first operating target rather than the maximum
+    peer value
+  data_source:
+  - Illustrative peer benchmark
+  caveat: Peer definitions are illustrative and not perfectly comparable
+  appendix_link: A1
+  content_density_target: research-heavy
+  unresolved_gaps: []
+- page: 5
+  page_role: core_argument
+  key_question: What drives the investment requirement?
+  action_title: Platform 与 delivery 合计 $15m，占三年 $24m TCO 的主要部分
+  evidence_ids:
+  - F018
+  - F019
+  - F020
+  - F021
+  - F022
+  - C002
+  - C005
+  required_data_points:
+  - total TCO
+  - four cost branches
+  - platform plus delivery subtotal
+  quantification:
+    baseline: $24m TCO
+    target: $15m platform and delivery focus
+    gap: $9m other costs
+  comparison_basis:
+    type: cost decomposition
+  benchmark:
+    type: share of total
+    value: $15m of $24m
+  analysis_method: driver tree
+  primary_exhibit: quantified TCO driver tree
+  insight_annotations:
+  - Platform and delivery dominate spend
+  - Change cost remains material at $3m
+  decision_implication: Govern platform scope and delivery productivity as separate
+    value levers
+  data_source:
+  - Illustrative cost model
+  caveat: TCO excludes financing and tax effects
+  appendix_link: A1
+  content_density_target: research-heavy
+  unresolved_gaps: []
+- page: 6
+  page_role: core_argument
+  key_question: Which use cases should scale first?
+  action_title: 8 个候选用例中，前 3 个兼具 $3.2m–$5.8m 价值与 74%–91% 就绪度
+  evidence_ids:
+  - F101
+  - F102
+  - F103
+  - F104
+  - F105
+  - F106
+  - F107
+  - F108
+  - F201
+  - F202
+  - F203
+  - F204
+  - F205
+  - F206
+  - F207
+  - F208
+  required_data_points:
+  - eight annual value estimates
+  - eight readiness scores
+  - ranked first-wave set
+  quantification:
+    range: $1.2m-$5.8m value and 55%-91% readiness
+  comparison_basis:
+    type: use-case portfolio
+  benchmark:
+    type: first-wave threshold
+    threshold: readiness above 70%
+  analysis_method: dense portfolio table
+  primary_exhibit: eight-row data table
+  insight_annotations:
+  - RM copilot has the highest value
+  - Call summary has the highest readiness
+  decision_implication: Scale the top three while remediating external-channel controls
+  data_source:
+  - Illustrative use-case scoring
+  caveat: Scores are illustrative and require business-owner validation
+  appendix_link: A1
+  content_density_target: research-heavy
+  unresolved_gaps: []
+- page: 7
+  page_role: appendix
+  key_question: How sensitive is the business case to adoption?
+  action_title: 采用率从 40% 提升至 80% 时，净收益由 $10m 增至 $26m
+  evidence_ids:
+  - F301
+  - F302
+  - F303
+  - F304
+  - F305
+  - F306
+  - F307
+  - F308
+  - F309
+  required_data_points:
+  - three adoption scenarios
+  - three net-benefit outcomes
+  - three payback outcomes
+  quantification:
+    range: 40%-80% adoption, $10m-$26m net benefit
+  comparison_basis:
+    type: downside_base_upside
+  benchmark:
+    type: base case
+    value: 60% adoption
+  analysis_method: scenario table
+  primary_exhibit: three-scenario dense table
+  insight_annotations:
+  - Adoption is the largest value lever
+  - Downside payback extends to 30 months
+  decision_implication: Tie funding releases to adoption evidence
+  data_source:
+  - Illustrative sensitivity model
+  caveat: Sensitivity isolates adoption and holds other assumptions constant
+  appendix_link: Self-contained appendix
+  content_density_target: research-heavy
+  unresolved_gaps: []
+- page: 8
+  page_role: appendix
+  key_question: What is the quantified delivery sequence?
+  action_title: 三波共覆盖 54 个系统、投入 $9.5m，并把 exit gate 提升至 95%
+  evidence_ids:
+  - F401
+  - F402
+  - F403
+  - F404
+  - F405
+  - F406
+  - F407
+  - F408
+  - F409
+  - C003
+  - C004
+  required_data_points:
+  - systems per wave
+  - spend per wave
+  - exit gate per wave
+  - portfolio totals
+  quantification:
+    target: 54 systems, $9.5m, 95% gate
+  comparison_basis:
+    type: wave progression
+  benchmark:
+    type: exit criteria
+    threshold: 70%, 85%, 95%
+  analysis_method: detailed roadmap table
+  primary_exhibit: wave workplan table
+  insight_annotations:
+  - Scope expands after each gate
+  - Spend is staged rather than committed upfront
+  decision_implication: Release each wave only after the prior exit gate is met
+  data_source:
+  - Illustrative delivery plan
+  caveat: System counts and spend are illustrative
+  appendix_link: Self-contained appendix
+  content_density_target: research-heavy
+  unresolved_gaps: []

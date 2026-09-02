@@ -1,0 +1,134 @@
+{
+  "exhibits": [
+    {
+      "page": 1,
+      "type": "categorical_jurisdiction_map",
+      "classification_dimension": "Dominant regulatory operating model for enterprise data localization and cross-border transfer",
+      "mutually_exclusive": true,
+      "as_of": "2026-07-14",
+      "render_mode": "svg_base_native_overlay",
+      "categories": [
+        {
+          "id": "unified_rulebook",
+          "label": "Unified rulebook",
+          "description": "Bloc-level framework is the primary operating reference",
+          "color": "1F77B4"
+        },
+        {
+          "id": "federated_sectoral",
+          "label": "Federated and sector-led",
+          "description": "Federal, subnational and industry rules interact",
+          "color": "6A3D9A"
+        },
+        {
+          "id": "sector_localization",
+          "label": "Sector-specific localization",
+          "description": "Government, finance, health or critical infrastructure",
+          "color": "FF7F0E"
+        },
+        {
+          "id": "transfer_procedure",
+          "label": "Transfer procedure",
+          "description": "Mechanism, filing, consent or adequacy is decision-critical",
+          "color": "0F8B8D"
+        }
+      ],
+      "jurisdictions": [
+        {
+          "id": "US_CA",
+          "label": "US / Canada",
+          "category_id": "federated_sectoral",
+          "note": "State, province and sector overlays",
+          "evidence_ids": [
+            "F102"
+          ],
+          "entity_type": "custom_group",
+          "members": [
+            "US",
+            "CA"
+          ]
+        },
+        {
+          "id": "EU",
+          "label": "European Union",
+          "category_id": "unified_rulebook",
+          "note": "Bloc rulebook with member-state implementation",
+          "evidence_ids": [
+            "F101"
+          ],
+          "entity_type": "regulatory_bloc",
+          "members": [
+            "EU member states"
+          ]
+        },
+        {
+          "id": "TR",
+          "label": "Türkiye",
+          "category_id": "transfer_procedure",
+          "note": "Transfer mechanism and authority practice matter",
+          "evidence_ids": [
+            "F105"
+          ],
+          "entity_type": "country_or_market"
+        },
+        {
+          "id": "UAE_SA",
+          "label": "UAE / Saudi Arabia",
+          "category_id": "sector_localization",
+          "note": "Regulated sectors drive local deployment",
+          "evidence_ids": [
+            "F103"
+          ],
+          "entity_type": "custom_group",
+          "members": [
+            "UAE",
+            "SA"
+          ]
+        },
+        {
+          "id": "BR",
+          "label": "Brazil",
+          "category_id": "transfer_procedure",
+          "note": "Cross-border legal mechanism is the key gate",
+          "evidence_ids": [
+            "F104"
+          ],
+          "entity_type": "country_or_market"
+        },
+        {
+          "id": "JP_KR",
+          "label": "Japan / South Korea",
+          "category_id": "transfer_procedure",
+          "note": "Consent and transfer basis require review",
+          "evidence_ids": [
+            "F106"
+          ],
+          "entity_type": "custom_group",
+          "members": [
+            "JP",
+            "KR"
+          ]
+        }
+      ],
+      "coverage": {
+        "reviewed": 24,
+        "shown": 6,
+        "selection_basis": "Representative operating patterns"
+      },
+      "caveat": "Illustrative demo classifications; validate current entity, workload, sector and data-type requirements before use.",
+      "insight_annotations": [
+        "Localization decisions are workload-specific, not country-wide defaults",
+        "Grouping markets is useful for planning but not a substitute for legal review"
+      ],
+      "decision_implication": "Use the map to triage detailed jurisdiction and workload assessments.",
+      "custom_anchor_ids": [],
+      "base_image": {
+        "primary": "png_fallback",
+        "vector_extension": "office_svg_blip",
+        "svg_extension_uri": "{96DAC541-7B7A-43D3-8B79-37D633B846F1}",
+        "fallback_asset": "world_equal_earth.png",
+        "fallback_theme": "default_light"
+      }
+    }
+  ]
+}

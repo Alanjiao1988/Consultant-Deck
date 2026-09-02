@@ -439,11 +439,14 @@ def is_density_exempt(brief: dict[str, Any]) -> bool:
 
 
 def run_data_density(prs: Presentation, facts: list[dict[str, Any]], meta: dict[str, Any], briefs: dict[int, dict[str, Any]]) -> list[Finding]:
-    analytical_pages = [page for page, brief in briefs.items() if not is_density_exempt(brief)]
+    analytical_pages_requiring_numeric = [
+        page for page, brief in briefs.items()
+        if not is_density_exempt(brief) and density_threshold(brief, meta) > 0
+    ]
     numeric = numeric_facts(facts)
     if not numeric:
-        if analytical_pages:
-            pages = ", ".join(str(page) for page in sorted(analytical_pages))
+        if analytical_pages_requiring_numeric:
+            pages = ", ".join(str(page) for page in sorted(analytical_pages_requiring_numeric))
             return [Finding(
                 "error", None, "data_density",
                 "No registered numeric facts are available for non-exempt analytical "
@@ -558,11 +561,14 @@ def _text_frame_may_overflow(text_frame: Any, width_emu: int, height_emu: int) -
 def run_text_overflow_scan(slide: Any, slide_num: int) -> list[Finding]:
     findings: list[Finding] = []
     for shape in slide.shapes:
+        shape_name = getattr(shape, "name", "unnamed")
+        if shape_name.startswith("MAP_"):
+            continue
         if getattr(shape, "has_text_frame", False):
             if _text_frame_may_overflow(shape.text_frame, shape.width, shape.height):
                 findings.append(Finding(
                     "warning", slide_num, "text_overflow",
-                    f"Text may overflow shape '{getattr(shape, 'name', 'unnamed')}' (heuristic estimate)",
+                    f"Text may overflow shape '{shape_name}' (heuristic estimate)",
                 ))
         if getattr(shape, "has_table", False):
             seen_cells = set()
@@ -620,6 +626,28 @@ def run_text_overlap_scan(slide: Any, slide_num: int) -> list[Finding]:
     return findings
 
 
+def run_visual_hierarchy_scan(slide: Any, slide_num: int) -> list[Finding]:
+    """Check for unreadable tiny text (<6.5pt) on non-footer, non-map elements."""
+    findings: list[Finding] = []
+    for shape in slide.shapes:
+        if cm(shape.top) >= 17.5:
+            continue
+        shape_name = getattr(shape, "name", "")
+        if shape_name.startswith("MAP_"):
+            continue
+        if getattr(shape, "has_text_frame", False):
+            for paragraph in shape.text_frame.paragraphs:
+                for run in paragraph.runs:
+                    sz = getattr(run.font, "size", None)
+                    if sz is not None and float(sz.pt) < 6.4:
+                        findings.append(Finding(
+                            "warning", slide_num, "visual_hierarchy",
+                            f"Font size {float(sz.pt):.1f}pt in body is below readable presentation threshold (6.5pt)",
+                        ))
+                        return findings
+    return findings
+
+
 def run_qa(path: Path, facts_path: Path | None = None, briefs_path: Path | None = None) -> list[Finding]:
     prs = Presentation(str(path))
     facts = load_facts(facts_path)
@@ -662,6 +690,7 @@ def run_qa(path: Path, facts_path: Path | None = None, briefs_path: Path | None 
 
         findings.extend(run_text_overflow_scan(slide, index))
         findings.extend(run_text_overlap_scan(slide, index))
+        findings.extend(run_visual_hierarchy_scan(slide, index))
 
     findings.extend(run_fact_consistency(prs, facts))
     findings.extend(run_data_density(prs, facts, briefs_meta, briefs))

@@ -5,20 +5,40 @@ from pptx.enum.text import PP_ALIGN
 from .consulting_shapes import PRIMARY, ACCENT, GRAY_TEXT, GRAY_2, GRAY_3, GRAY_LINE, GRAY_FILL, add_textbox, _solid, _line, native_chart, waterfall
 
 
-def kpi_strip(slide, metrics, x, y, w, h=1.65):
-    """metrics: [(label, value, note, sentiment)] where sentiment is good/bad/neutral."""
+def kpi_strip(slide, metrics, x, y, w, h=1.85, accent_bar=True):
+    """metrics: [(label, value, note, sentiment, opt_trend)] where sentiment is good/bad/neutral/primary."""
     gap = 0.25
     card_w = (w - gap * (len(metrics) - 1)) / len(metrics)
-    for i, (label, value, note, sentiment) in enumerate(metrics):
+    for i, item in enumerate(metrics):
+        label = item[0]
+        value = item[1]
+        note = item[2] if len(item) > 2 else ""
+        sentiment = item[3] if len(item) > 3 else "neutral"
+        trend = item[4] if len(item) > 4 else None
+
         cx = x + i * (card_w + gap)
         card = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Cm(cx), Cm(y), Cm(card_w), Cm(h))
-        card.adjustments[0] = 0.08
+        card.adjustments[0] = 0.06
         _solid(card, GRAY_FILL)
         _line(card, GRAY_LINE, 0.6)
+
         color = PRIMARY if sentiment == "good" else (ACCENT if sentiment == "bad" else GRAY_TEXT)
-        add_textbox(slide, label, cx + 0.25, y + 0.18, card_w - 0.5, 0.35, size=8.5, color=GRAY_2)
-        add_textbox(slide, value, cx + 0.25, y + 0.52, card_w - 0.5, 0.6, size=17, bold=True, color=color)
-        add_textbox(slide, note, cx + 0.25, y + 1.18, card_w - 0.5, 0.35, size=8, color=GRAY_3)
+
+        if accent_bar:
+            strip = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Cm(cx + 0.05), Cm(y + 0.02), Cm(card_w - 0.1), Cm(0.10))
+            _solid(strip, color if sentiment in ("good", "bad") else PRIMARY)
+            _line(strip, None)
+
+        add_textbox(slide, str(label).upper(), cx + 0.25, y + 0.18, card_w - 0.5, 0.35, size=8.2, bold=True, color=GRAY_2)
+        add_textbox(slide, str(value), cx + 0.25, y + 0.52, card_w - 0.5, 0.65, size=18, bold=True, color=color)
+
+        cy = y + 1.20
+        if trend:
+            from .consulting_shapes import badge_pill
+            badge_pill(slide, trend, cx + 0.25, cy, h=0.42, sentiment=sentiment, font_size=7.5)
+            cy += 0.48
+        if note:
+            add_textbox(slide, str(note), cx + 0.25, cy, card_w - 0.5, 0.35, size=7.8, color=GRAY_3)
 
 
 def business_case_summary(slide, metrics, yearly_cashflows, x, y, w, h, unit="$m"):

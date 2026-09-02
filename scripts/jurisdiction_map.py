@@ -287,8 +287,8 @@ def _add_legend_and_insights(slide: Any, theme: dict[str, Any], categories: list
     _line(panel, theme["line"], 0.7)
 
     cursor = y + 0.35
-    title = slide.shapes.add_textbox(Cm(x + 0.35), Cm(cursor), Cm(w - 0.7), Cm(0.5))
-    title.text_frame.margin_left = title.text_frame.margin_right = 0
+    title = slide.shapes.add_textbox(Cm(x + 0.35), Cm(cursor), Cm(w - 0.7), Cm(0.55))
+    title.text_frame.margin_left = title.text_frame.margin_right = title.text_frame.margin_top = title.text_frame.margin_bottom = 0
     run = title.text_frame.paragraphs[0].add_run()
     run.text = legend_title
     _set_font(run, theme, 10.5, True, theme["primary"])
@@ -303,7 +303,7 @@ def _add_legend_and_insights(slide: Any, theme: dict[str, Any], categories: list
         label = slide.shapes.add_textbox(Cm(x + 0.86), Cm(cursor), Cm(w - 1.18), Cm(item_h))
         label.text_frame.clear()
         label.text_frame.word_wrap = True
-        label.text_frame.margin_left = label.text_frame.margin_right = 0
+        label.text_frame.margin_left = label.text_frame.margin_right = label.text_frame.margin_top = label.text_frame.margin_bottom = 0
         p = label.text_frame.paragraphs[0]
         r = p.add_run()
         r.text = category["label"]
@@ -322,7 +322,7 @@ def _add_legend_and_insights(slide: Any, theme: dict[str, Any], categories: list
         if reviewed is not None or shown is not None:
             text = f"Coverage: {reviewed or '—'} reviewed; {shown or '—'} shown"
             tb = slide.shapes.add_textbox(Cm(x + 0.35), Cm(cursor + 0.08), Cm(w - 0.7), Cm(0.42))
-            tb.text_frame.margin_left = tb.text_frame.margin_right = 0
+            tb.text_frame.margin_left = tb.text_frame.margin_right = tb.text_frame.margin_top = tb.text_frame.margin_bottom = 0
             r = tb.text_frame.paragraphs[0].add_run()
             r.text = text
             _set_font(r, theme, 7.4, True, theme["secondary_text"])
@@ -330,7 +330,7 @@ def _add_legend_and_insights(slide: Any, theme: dict[str, Any], categories: list
 
     if insights:
         heading = slide.shapes.add_textbox(Cm(x + 0.35), Cm(cursor), Cm(w - 0.7), Cm(0.38))
-        heading.text_frame.margin_left = heading.text_frame.margin_right = 0
+        heading.text_frame.margin_left = heading.text_frame.margin_right = heading.text_frame.margin_top = heading.text_frame.margin_bottom = 0
         r = heading.text_frame.paragraphs[0].add_run()
         r.text = "Key implications"
         _set_font(r, theme, 8.5, True, theme["primary"])
@@ -338,7 +338,7 @@ def _add_legend_and_insights(slide: Any, theme: dict[str, Any], categories: list
         for insight in insights[:3]:
             tb = slide.shapes.add_textbox(Cm(x + 0.35), Cm(cursor), Cm(w - 0.7), Cm(0.66))
             tb.text_frame.margin_left = Cm(0.08)
-            tb.text_frame.margin_right = 0
+            tb.text_frame.margin_right = tb.text_frame.margin_top = tb.text_frame.margin_bottom = 0
             p = tb.text_frame.paragraphs[0]
             p.text = "• " + insight
             for r in p.runs:
@@ -347,7 +347,7 @@ def _add_legend_and_insights(slide: Any, theme: dict[str, Any], categories: list
 
     if decision_implication and cursor < y + h - 1.35:
         tb = slide.shapes.add_textbox(Cm(x + 0.35), Cm(cursor), Cm(w - 0.7), Cm(0.75))
-        tb.text_frame.margin_left = tb.text_frame.margin_right = 0
+        tb.text_frame.margin_left = tb.text_frame.margin_right = tb.text_frame.margin_top = tb.text_frame.margin_bottom = 0
         p = tb.text_frame.paragraphs[0]
         r = p.add_run()
         r.text = "Decision: "
@@ -357,7 +357,7 @@ def _add_legend_and_insights(slide: Any, theme: dict[str, Any], categories: list
         _set_font(r2, theme, 7.5, False, theme["text"])
 
     footer = slide.shapes.add_textbox(Cm(x + 0.35), Cm(y + h - 0.85), Cm(w - 0.7), Cm(0.62))
-    footer.text_frame.margin_left = footer.text_frame.margin_right = 0
+    footer.text_frame.margin_left = footer.text_frame.margin_right = footer.text_frame.margin_top = footer.text_frame.margin_bottom = 0
     footer.text_frame.word_wrap = True
     p = footer.text_frame.paragraphs[0]
     r = p.add_run()

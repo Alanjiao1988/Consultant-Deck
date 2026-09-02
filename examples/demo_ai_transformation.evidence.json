@@ -1,0 +1,1247 @@
+{
+  "facts": [
+    {
+      "id": "F001",
+      "claim": "Prioritized first-wave use cases",
+      "value": 12,
+      "unit": "plain",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Prioritized first-wave use cases",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative portfolio baseline",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        2
+      ]
+    },
+    {
+      "id": "F002",
+      "claim": "Base-case payback period",
+      "value": 18,
+      "unit": "months",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Base-case payback period",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative operations model",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        2,
+        7
+      ]
+    },
+    {
+      "id": "F003",
+      "claim": "Three-year net benefit",
+      "value": 18,
+      "unit": "$m",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Three-year net benefit",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative operations model",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        2,
+        7
+      ]
+    },
+    {
+      "id": "F004",
+      "claim": "Run-rate saving",
+      "value": 22,
+      "unit": "%",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Run-rate saving",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative operations model",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        2
+      ]
+    },
+    {
+      "id": "F004A",
+      "claim": "Investment hurdle",
+      "value": 24,
+      "unit": "months",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Investment hurdle",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative operations model",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        2
+      ]
+    },
+    {
+      "id": "F005",
+      "claim": "Annual workflow volume FY2022",
+      "value": 48,
+      "unit": "plain",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Annual workflow volume FY2022",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative operations baseline",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        3
+      ]
+    },
+    {
+      "id": "F006",
+      "claim": "Annual workflow volume FY2023",
+      "value": 62,
+      "unit": "plain",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Annual workflow volume FY2023",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative operations baseline",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        3
+      ]
+    },
+    {
+      "id": "F007",
+      "claim": "Annual workflow volume FY2024",
+      "value": 81,
+      "unit": "plain",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Annual workflow volume FY2024",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative operations baseline",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        3
+      ]
+    },
+    {
+      "id": "F008",
+      "claim": "Annual workflow volume FY2025",
+      "value": 105,
+      "unit": "plain",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Annual workflow volume FY2025",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative operations baseline",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        3
+      ]
+    },
+    {
+      "id": "F009",
+      "claim": "Automation rate FY2022",
+      "value": 8,
+      "unit": "%",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Automation rate FY2022",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative operations baseline",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        3
+      ]
+    },
+    {
+      "id": "F010",
+      "claim": "Automation rate FY2023",
+      "value": 12,
+      "unit": "%",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Automation rate FY2023",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative operations baseline",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        3
+      ]
+    },
+    {
+      "id": "F011",
+      "claim": "Automation rate FY2024",
+      "value": 18,
+      "unit": "%",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Automation rate FY2024",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative operations baseline",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        3
+      ]
+    },
+    {
+      "id": "F012",
+      "claim": "Automation rate FY2025",
+      "value": 27,
+      "unit": "%",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Automation rate FY2025",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative operations baseline",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        3
+      ]
+    },
+    {
+      "id": "C001",
+      "claim": "Workflow-volume CAGR FY2022-FY2025",
+      "value": 29.8,
+      "unit": "%",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Workflow-volume CAGR FY2022-FY2025",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative operations model",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        3
+      ]
+    },
+    {
+      "id": "F013",
+      "claim": "Illustrative bank benchmark metric",
+      "value": 31,
+      "unit": "%",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Illustrative bank benchmark metric",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative peer benchmark",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        4
+      ]
+    },
+    {
+      "id": "F014",
+      "claim": "Peer A benchmark metric",
+      "value": 42,
+      "unit": "%",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Peer A benchmark metric",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative peer benchmark",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        4
+      ]
+    },
+    {
+      "id": "F015",
+      "claim": "Peer B benchmark metric",
+      "value": 37,
+      "unit": "%",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Peer B benchmark metric",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative peer benchmark",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        4
+      ]
+    },
+    {
+      "id": "F016",
+      "claim": "Peer C benchmark metric",
+      "value": 28,
+      "unit": "%",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Peer C benchmark metric",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative peer benchmark",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        4
+      ]
+    },
+    {
+      "id": "F017",
+      "claim": "Peer median benchmark",
+      "value": 35,
+      "unit": "%",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Peer median benchmark",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative peer benchmark",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        4
+      ]
+    },
+    {
+      "id": "F018",
+      "claim": "Three-year TCO",
+      "value": 24,
+      "unit": "$m",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Three-year TCO",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative cost model",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        5
+      ]
+    },
+    {
+      "id": "F019",
+      "claim": "Platform TCO",
+      "value": 8,
+      "unit": "$m",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Platform TCO",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative cost model",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        5
+      ]
+    },
+    {
+      "id": "F020",
+      "claim": "Data TCO",
+      "value": 6,
+      "unit": "$m",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Data TCO",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative cost model",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        5
+      ]
+    },
+    {
+      "id": "F021",
+      "claim": "Delivery TCO",
+      "value": 7,
+      "unit": "$m",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Delivery TCO",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative cost model",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        5
+      ]
+    },
+    {
+      "id": "F022",
+      "claim": "Change TCO",
+      "value": 3,
+      "unit": "$m",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Change TCO",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative cost model",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        5
+      ]
+    },
+    {
+      "id": "C002",
+      "claim": "Platform plus delivery TCO",
+      "value": 15,
+      "unit": "$m",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Platform plus delivery TCO",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative cost model",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        5
+      ]
+    },
+    {
+      "id": "C005",
+      "claim": "Data plus change TCO",
+      "value": 9,
+      "unit": "$m",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Data plus change TCO",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative cost model",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        5
+      ]
+    },
+    {
+      "id": "F101",
+      "claim": "RM copilot annual value",
+      "value": 5.8,
+      "unit": "$m",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "RM copilot annual value",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative use-case scoring",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        6
+      ]
+    },
+    {
+      "id": "F201",
+      "claim": "RM copilot readiness",
+      "value": 82,
+      "unit": "%",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "RM copilot readiness",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative use-case scoring",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        6
+      ]
+    },
+    {
+      "id": "F102",
+      "claim": "Call summary annual value",
+      "value": 3.2,
+      "unit": "$m",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Call summary annual value",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative use-case scoring",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        6
+      ]
+    },
+    {
+      "id": "F202",
+      "claim": "Call summary readiness",
+      "value": 91,
+      "unit": "%",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Call summary readiness",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative use-case scoring",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        6
+      ]
+    },
+    {
+      "id": "F103",
+      "claim": "Credit memo annual value",
+      "value": 4.7,
+      "unit": "$m",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Credit memo annual value",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative use-case scoring",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        6
+      ]
+    },
+    {
+      "id": "F203",
+      "claim": "Credit memo readiness",
+      "value": 74,
+      "unit": "%",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Credit memo readiness",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative use-case scoring",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        6
+      ]
+    },
+    {
+      "id": "F104",
+      "claim": "KYC review annual value",
+      "value": 2.9,
+      "unit": "$m",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "KYC review annual value",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative use-case scoring",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        6
+      ]
+    },
+    {
+      "id": "F204",
+      "claim": "KYC review readiness",
+      "value": 69,
+      "unit": "%",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "KYC review readiness",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative use-case scoring",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        6
+      ]
+    },
+    {
+      "id": "F105",
+      "claim": "Service search annual value",
+      "value": 2.4,
+      "unit": "$m",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Service search annual value",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative use-case scoring",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        6
+      ]
+    },
+    {
+      "id": "F205",
+      "claim": "Service search readiness",
+      "value": 88,
+      "unit": "%",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Service search readiness",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative use-case scoring",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        6
+      ]
+    },
+    {
+      "id": "F106",
+      "claim": "Complaint triage annual value",
+      "value": 1.8,
+      "unit": "$m",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Complaint triage annual value",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative use-case scoring",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        6
+      ]
+    },
+    {
+      "id": "F206",
+      "claim": "Complaint triage readiness",
+      "value": 76,
+      "unit": "%",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Complaint triage readiness",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative use-case scoring",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        6
+      ]
+    },
+    {
+      "id": "F107",
+      "claim": "Customer chatbot annual value",
+      "value": 3.6,
+      "unit": "$m",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Customer chatbot annual value",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative use-case scoring",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        6
+      ]
+    },
+    {
+      "id": "F207",
+      "claim": "Customer chatbot readiness",
+      "value": 55,
+      "unit": "%",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Customer chatbot readiness",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative use-case scoring",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        6
+      ]
+    },
+    {
+      "id": "F108",
+      "claim": "Marketing content annual value",
+      "value": 1.2,
+      "unit": "$m",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Marketing content annual value",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative use-case scoring",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        6
+      ]
+    },
+    {
+      "id": "F208",
+      "claim": "Marketing content readiness",
+      "value": 63,
+      "unit": "%",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Marketing content readiness",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative use-case scoring",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        6
+      ]
+    },
+    {
+      "id": "F301",
+      "claim": "Downside adoption",
+      "value": 40,
+      "unit": "%",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Downside adoption",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative sensitivity model",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        7
+      ]
+    },
+    {
+      "id": "F302",
+      "claim": "Base adoption",
+      "value": 60,
+      "unit": "%",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Base adoption",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative sensitivity model",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        7
+      ]
+    },
+    {
+      "id": "F303",
+      "claim": "Upside adoption",
+      "value": 80,
+      "unit": "%",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Upside adoption",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative sensitivity model",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        7
+      ]
+    },
+    {
+      "id": "F304",
+      "claim": "Downside net benefit",
+      "value": 10,
+      "unit": "$m",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Downside net benefit",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative sensitivity model",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        7
+      ]
+    },
+    {
+      "id": "F305",
+      "claim": "Base net benefit",
+      "value": 18,
+      "unit": "$m",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Base net benefit",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative sensitivity model",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        7
+      ]
+    },
+    {
+      "id": "F306",
+      "claim": "Upside net benefit",
+      "value": 26,
+      "unit": "$m",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Upside net benefit",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative sensitivity model",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        7
+      ]
+    },
+    {
+      "id": "F307",
+      "claim": "Downside payback",
+      "value": 30,
+      "unit": "months",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Downside payback",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative sensitivity model",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        7
+      ]
+    },
+    {
+      "id": "F308",
+      "claim": "Base payback",
+      "value": 18,
+      "unit": "months",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Base payback",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative sensitivity model",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        7
+      ]
+    },
+    {
+      "id": "F309",
+      "claim": "Upside payback",
+      "value": 12,
+      "unit": "months",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Upside payback",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative sensitivity model",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        7
+      ]
+    },
+    {
+      "id": "F401",
+      "claim": "Wave 1 systems",
+      "value": 12,
+      "unit": "plain",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Wave 1 systems",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative delivery plan",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        8
+      ]
+    },
+    {
+      "id": "F402",
+      "claim": "Wave 2 systems",
+      "value": 18,
+      "unit": "plain",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Wave 2 systems",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative delivery plan",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        8
+      ]
+    },
+    {
+      "id": "F403",
+      "claim": "Wave 3 systems",
+      "value": 24,
+      "unit": "plain",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Wave 3 systems",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative delivery plan",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        8
+      ]
+    },
+    {
+      "id": "F404",
+      "claim": "Wave 1 spend",
+      "value": 2.4,
+      "unit": "$m",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Wave 1 spend",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative delivery plan",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        8
+      ]
+    },
+    {
+      "id": "F405",
+      "claim": "Wave 2 spend",
+      "value": 3.1,
+      "unit": "$m",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Wave 2 spend",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative delivery plan",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        8
+      ]
+    },
+    {
+      "id": "F406",
+      "claim": "Wave 3 spend",
+      "value": 4.0,
+      "unit": "$m",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Wave 3 spend",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative delivery plan",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        8
+      ]
+    },
+    {
+      "id": "F407",
+      "claim": "Wave 1 exit gate",
+      "value": 70,
+      "unit": "%",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Wave 1 exit gate",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative delivery plan",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        8
+      ]
+    },
+    {
+      "id": "F408",
+      "claim": "Wave 2 exit gate",
+      "value": 85,
+      "unit": "%",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Wave 2 exit gate",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative delivery plan",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        8
+      ]
+    },
+    {
+      "id": "F409",
+      "claim": "Wave 3 exit gate",
+      "value": 95,
+      "unit": "%",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Wave 3 exit gate",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative delivery plan",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        8
+      ]
+    },
+    {
+      "id": "C003",
+      "claim": "Total systems",
+      "value": 54,
+      "unit": "plain",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Total systems",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative delivery plan",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        8
+      ]
+    },
+    {
+      "id": "C004",
+      "claim": "Total roadmap spend",
+      "value": 9.5,
+      "unit": "$m",
+      "period": "Illustrative base case",
+      "entity": "Illustrative bank",
+      "definition": "Total roadmap spend",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative delivery plan",
+      "source_date": "2026-09-02",
+      "retrieved": "2026-09-02",
+      "counter_evidence": "Actual results depend on scope, adoption, data quality and control requirements.",
+      "caveat": "Illustrative demo data; not a client forecast.",
+      "confidence": "illustrative",
+      "used_on_pages": [
+        8
+      ]
+    }
+  ],
+  "calculations": []
+}

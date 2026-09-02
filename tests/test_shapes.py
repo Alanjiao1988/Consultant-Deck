@@ -143,3 +143,102 @@ def test_fact_value_mismatch_errors(tmp_path):
     facts = save_facts(tmp_path / "evidence.json", [{"id": "F001", "claim": "Savings", "value": 30, "unit": "%", "definition": "Base case", "source_type": "assumption", "source": "Test", "retrieved": "2026-07-05", "counter_evidence": "n/a", "used_on_pages": [2]}])
     findings = run_qa(out, facts)
     assert any(f.severity == "error" and f.check == "fact_consistency" and "F001" in f.message for f in findings)
+
+
+def test_harvey_ball_quarter_half_three_quarter():
+    _, slide = blank_deck()
+    for i, pct in enumerate([0, 25, 50, 75, 100]):
+        ring = shapes.harvey_ball(slide, 1 + i * 2, 2, pct)
+        assert ring is not None
+
+
+def test_hero_metric_and_badge_pill():
+    _, slide = blank_deck()
+    card = shapes.hero_metric_card(
+        slide, 1, 2, 6, 3, "24", "$m", label="Net Benefit",
+        trend_text="▲ +15% YoY", trend_sentiment="good", note="Base case projection"
+    )
+    assert card is not None
+    pill = shapes.badge_pill(slide, "Priority 1", 8, 2, sentiment="primary")
+    assert pill is not None
+
+
+def test_callout_box_and_chevron_flow():
+    _, slide = blank_deck()
+    box = shapes.callout_box(slide, "Key recommendation text goes here.", 1, 2, 10, 2, title="Core Recommendation")
+    assert box is not None
+
+    steps = [
+        ("01", "Assess", "Analyze current workloads"),
+        ("02", "Pilot", "Deploy top 3 use cases"),
+        ("03", "Scale", ["Enterprise rollout", "KPI tracking"]),
+    ]
+    shapes.chevron_process_flow(slide, steps, 1, 5, 20, 3, active_step=1)
+
+
+def test_layout_helpers():
+    from scripts import consulting_layouts as layouts
+    prs, slide = blank_deck()
+    left_box, right_box = layouts.two_column_split()
+    assert len(left_box) == 4 and len(right_box) == 4
+
+    layouts.three_column_cards(
+        slide,
+        [
+            {"title": "Pillar 1", "subtitle": "Foundation", "points": ["Point A", "Point B"], "highlight": True, "tag": "Core"},
+            {"title": "Pillar 2", "subtitle": "Acceleration", "points": ["Point C"]},
+            {"title": "Pillar 3", "subtitle": "Optimization", "points": ["Point D"]},
+        ]
+    )
+
+    layouts.before_after_split(
+        slide,
+        ["Fragmented tools", "Manual audits"],
+        ["Unified AI platform", "Automated controls"],
+    )
+
+    layouts.key_takeaway_banner(slide, "Decisive action required for Q3.")
+    layouts.section_tracker(slide, ["Context", "Analysis", "Roadmap"], 1)
+
+
+def test_theme_presets_and_palette():
+    theme = shapes.load_theme(preset="bcg")
+    assert theme["colors"]["primary"] == "004D40"
+
+    theme_tech = shapes.load_theme(preset="tech")
+    assert theme_tech["colors"]["primary"] == "0F172A"
+
+    applied = shapes.apply_theme("mckinsey")
+    assert applied["colors"]["primary"] == "1F3864"
+
+    pal = shapes.get_chart_palette("categorical", count=5)
+    assert len(pal) == 5
+
+
+def test_architecture_with_side_pillar_and_capability_legend():
+    from scripts import architecture_helpers as arch
+    _, slide = blank_deck()
+    arch.layered_architecture(
+        slide,
+        [("Experience", ["App A", "App B"]), ("Platform", ["API", "Data"])],
+        1, 2, 25, 8,
+        side_pillars=[{"title": "Governance & Security", "components": ["IAM", "Audit", "DLP"], "width": 4.5}]
+    )
+
+    arch.capability_map(
+        slide,
+        [("Domain 1", [("Cap A", 3, "Defined"), ("Cap B", 5, "Optimized")])],
+        1, 11, 20, 5,
+        show_legend=True
+    )
+
+
+def test_consulting_template_generation_and_qa(tmp_path):
+    from scripts.create_template import generate as generate_template
+    out = tmp_path / "template.pptx"
+    generate_template(out)
+    assert out.exists() and out.stat().st_size > 0
+    findings = run_qa(out)
+    assert findings == []
+
+

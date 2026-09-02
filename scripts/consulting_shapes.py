@@ -1,6 +1,8 @@
 """PowerPoint-native consulting shapes for python-pptx."""
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Any
 
 from pptx.dml.color import RGBColor
@@ -9,6 +11,9 @@ from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.oxml.ns import qn
 from pptx.util import Cm, Pt
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_THEME_PATH = ROOT / "assets" / "theme.json"
 
 PRIMARY = "1F3864"
 ACCENT = "C00000"
@@ -20,12 +25,93 @@ GRAY_FILL = "F2F2F2"
 FONT_LATIN = "Arial"
 FONT_EA = "Microsoft YaHei"
 
+CHART_PALETTES = {
+    "categorical": ["1F3864", "2E6B9E", "5B9BD5", "8FAADC", "B4C6E7", "D6DEEC"],
+    "diverging": {"positive": "2E7D32", "negative": "C00000", "neutral": "757575"},
+    "comparison": {"hero": "1F3864", "peer": "A6A6A6", "benchmark": "C00000"},
+}
 
-def set_font(run, size_pt=11, bold=False, color=GRAY_TEXT, italic=False):
+
+def _strip_hex(val: str) -> str:
+    return str(val).strip().lstrip("#").upper()
+
+
+def load_theme(path: str | Path | None = None, preset: str | None = None) -> dict[str, Any]:
+    """Load theme configuration from JSON with optional preset override."""
+    theme_file = Path(path) if path else DEFAULT_THEME_PATH
+    data: dict[str, Any] = {}
+    if theme_file.exists():
+        data = json.loads(theme_file.read_text(encoding="utf-8"))
+
+    colors = dict(data.get("colors", {}))
+    if preset and "presets" in data and preset in data["presets"]:
+        preset_colors = data["presets"][preset].get("colors", {})
+        colors.update(preset_colors)
+
+    fonts = data.get("fonts", {})
+    return {
+        "name": data.get("name", "Consulting Theme"),
+        "colors": {k: _strip_hex(v) for k, v in colors.items()},
+        "fonts": {
+            "latin": fonts.get("latin", FONT_LATIN),
+            "east_asian": fonts.get("east_asian", FONT_EA),
+        },
+        "chart_palettes": data.get("chart_palettes", CHART_PALETTES),
+    }
+
+
+def apply_theme(theme_or_preset: str | dict[str, Any] | None = None) -> dict[str, Any]:
+    """Apply theme tokens to module globals for seamless styling across helpers."""
+    global PRIMARY, ACCENT, GRAY_TEXT, GRAY_2, GRAY_3, GRAY_LINE, GRAY_FILL, FONT_LATIN, FONT_EA
+    if isinstance(theme_or_preset, str) and not theme_or_preset.endswith(".json"):
+        theme = load_theme(preset=theme_or_preset)
+    elif isinstance(theme_or_preset, (str, Path)):
+        theme = load_theme(path=theme_or_preset)
+    elif isinstance(theme_or_preset, dict):
+        theme = theme_or_preset
+    else:
+        theme = load_theme()
+
+    colors = theme.get("colors", {})
+    if "primary" in colors:
+        PRIMARY = _strip_hex(colors["primary"])
+    if "accent" in colors:
+        ACCENT = _strip_hex(colors["accent"])
+    if "text" in colors:
+        GRAY_TEXT = _strip_hex(colors["text"])
+    if "secondary_text" in colors:
+        GRAY_2 = _strip_hex(colors["secondary_text"])
+    if "light_text" in colors:
+        GRAY_3 = _strip_hex(colors["light_text"])
+    if "line" in colors:
+        GRAY_LINE = _strip_hex(colors["line"])
+    if "fill" in colors:
+        GRAY_FILL = _strip_hex(colors["fill"])
+
+    fonts = theme.get("fonts", {})
+    if "latin" in fonts:
+        FONT_LATIN = fonts["latin"]
+    if "east_asian" in fonts:
+        FONT_EA = fonts["east_asian"]
+
+    return theme
+
+
+def get_chart_palette(preset: str = "categorical", count: int | None = None) -> list[str]:
+    """Return a sequence of hex color codes for chart series."""
+    pal = CHART_PALETTES.get(preset, CHART_PALETTES["categorical"])
+    if isinstance(pal, list):
+        if count is None:
+            return list(pal)
+        return [pal[i % len(pal)] for i in range(count)]
+    return [PRIMARY, "6C86B3", GRAY_3, "A9B9D6"]
+
+
+def set_font(run, size_pt=11, bold=False, color=None, italic=False):
     run.font.size = Pt(size_pt)
     run.font.bold = bold
     run.font.italic = italic
-    run.font.color.rgb = RGBColor.from_string(color)
+    run.font.color.rgb = RGBColor.from_string(_strip_hex(color or GRAY_TEXT))
     run.font.name = FONT_LATIN
     rPr = run._r.get_or_add_rPr()
     ea = rPr.find(qn("a:ea"))
@@ -35,8 +121,9 @@ def set_font(run, size_pt=11, bold=False, color=GRAY_TEXT, italic=False):
     ea.set("typeface", FONT_EA)
 
 
-def add_textbox(slide, text, x, y, w, h, size=11, bold=False, color=GRAY_TEXT,
-                align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP, italic=False):
+def add_textbox(slide, text, x, y, w, h, size=11, bold=False, color=None,
+                align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP, italic=False,
+                space_after_pt=0, line_spacing=None):
     tb = slide.shapes.add_textbox(Cm(x), Cm(y), Cm(w), Cm(h))
     tf = tb.text_frame
     tf.word_wrap = True
@@ -44,9 +131,13 @@ def add_textbox(slide, text, x, y, w, h, size=11, bold=False, color=GRAY_TEXT,
     tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
     p = tf.paragraphs[0]
     p.alignment = align
+    if space_after_pt > 0:
+        p.space_after = Pt(space_after_pt)
+    if line_spacing is not None:
+        p.line_spacing = line_spacing
     run = p.add_run()
     run.text = str(text)
-    set_font(run, size, bold, color, italic)
+    set_font(run, size, bold, color or GRAY_TEXT, italic)
     return tb
 
 
@@ -80,13 +171,20 @@ def _format_number(value: Any, fmt: str | None = None) -> str:
     return f"{value:,.0f}"
 
 
-def harvey_ball(slide, x, y, fill_pct, diameter=0.55):
+def harvey_ball(slide, x, y, fill_pct, diameter=0.55, color=None):
     d = Cm(diameter)
+    c = color or PRIMARY
     ring = slide.shapes.add_shape(MSO_SHAPE.OVAL, Cm(x), Cm(y), d, d)
     _solid(ring, "FFFFFF")
-    _line(ring, PRIMARY, 1.0)
+    _line(ring, c, 1.0)
     if fill_pct >= 100:
-        _solid(ring, PRIMARY)
+        _solid(ring, c)
+    elif fill_pct > 0:
+        pie = slide.shapes.add_shape(MSO_SHAPE.PIE, Cm(x), Cm(y), d, d)
+        _solid(pie, c)
+        _line(pie, None)
+        pie.adjustments[0] = -90.0
+        pie.adjustments[1] = -90.0 + (fill_pct / 100.0) * 360.0
     return ring
 
 
@@ -125,7 +223,7 @@ def matrix_2x2_with_insights(slide, x, y, size_cm, x_label, y_label, points=None
             cy += 1.0
 
 
-def waterfall(slide, items, x, y, w, h, unit=""):
+def waterfall(slide, items, x, y, w, h, unit="", show_connectors=True):
     starts = [v for _, v, k in items if k == "start"]
     ends = [v for _, v, k in items if k == "end"]
     deltas = [v for _, v, k in items if k == "delta"]
@@ -147,6 +245,9 @@ def waterfall(slide, items, x, y, w, h, unit=""):
     zero_y = y + h - 0.5 - (0 - vmin) * ((h - 1.2) / span)
     scale = (h - 1.2) / span
     run = 0
+    prev_level_y = None
+    prev_right = None
+
     for i, (label, value, kind) in enumerate(items):
         bx = x + i * (bar_w + gap)
         if kind in ("start", "end"):
@@ -154,6 +255,7 @@ def waterfall(slide, items, x, y, w, h, unit=""):
             height = abs(value) * scale
             run = value
             fill = GRAY_2
+            level_y = top if value >= 0 else top + height
         else:
             y0 = zero_y - run * scale
             run += value
@@ -161,6 +263,21 @@ def waterfall(slide, items, x, y, w, h, unit=""):
             top = min(y0, y1)
             height = abs(value) * scale
             fill = PRIMARY if value >= 0 else ACCENT
+            level_y = y1
+
+        if show_connectors and prev_level_y is not None and prev_right is not None:
+            conn = slide.shapes.add_connector(
+                MSO_CONNECTOR.STRAIGHT,
+                Cm(prev_right), Cm(prev_level_y),
+                Cm(bx), Cm(prev_level_y)
+            )
+            conn.line.color.rgb = RGBColor.from_string(GRAY_LINE)
+            conn.line.width = Pt(0.75)
+            conn.line.dash_style = MSO_LINE_DASH_STYLE.DASH
+
+        prev_level_y = level_y
+        prev_right = bx + bar_w
+
         bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Cm(bx), Cm(top), Cm(bar_w), Cm(height))
         _solid(bar, fill)
         _line(bar, None)
@@ -548,12 +665,22 @@ def driver_tree(slide, root, branches=None, x=1.4, y=3.0, w=20.0, h=9.0,
             Cm(item["x"]), Cm(item["y"]), Cm(node_w), Cm(node_h)
         )
         is_root = item["depth"] == 0
-        _solid(shape, PRIMARY if is_root else ("D6DEEC" if item["children"] else "FFFFFF"))
-        _line(shape, PRIMARY if not is_root else None, 0.8)
+        is_highlight = bool(node.get("highlight", False))
+        if is_root:
+            fill_color = PRIMARY
+        elif is_highlight:
+            fill_color = "D6DEEC"
+        elif item["children"]:
+            fill_color = "E8EBF1"
+        else:
+            fill_color = "FFFFFF"
+        _solid(shape, fill_color)
+        _line(shape, PRIMARY if (is_root or is_highlight) else GRAY_LINE, 1.0 if is_highlight else 0.8)
         tf = shape.text_frame
         tf.clear()
         tf.word_wrap = True
         tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+        tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
         p = tf.paragraphs[0]
         p.alignment = PP_ALIGN.CENTER
         label_run = p.add_run()
@@ -569,7 +696,151 @@ def driver_tree(slide, root, branches=None, x=1.4, y=3.0, w=20.0, h=9.0,
             unit = str(node.get("unit", ""))
             value_run.text = f"{prefix}{value_text}{unit}"
             set_font(value_run, 9.6, True, "FFFFFF" if is_root else PRIMARY)
+
+        operator = node.get("operator")
+        if operator and item["parent"] is not None:
+            op_badge = slide.shapes.add_shape(
+                MSO_SHAPE.OVAL,
+                Cm(item["x"] - 0.55), Cm(item["y"] + (node_h - 0.45) / 2),
+                Cm(0.45), Cm(0.45),
+            )
+            _solid(op_badge, "FFFFFF")
+            _line(op_badge, PRIMARY, 0.75)
+            op_tf = op_badge.text_frame
+            op_tf.margin_left = op_tf.margin_right = op_tf.margin_top = op_tf.margin_bottom = 0
+            op_p = op_tf.paragraphs[0]
+            op_p.alignment = PP_ALIGN.CENTER
+            op_r = op_p.add_run()
+            op_r.text = str(operator)
+            set_font(op_r, 7.5, True, PRIMARY)
+
     return root_item
+
+
+def badge_pill(slide, text, x, y, w=None, h=0.55, sentiment="neutral", font_size=8.5, bold=True):
+    """Render a compact status/category pill badge."""
+    sentiment_colors = {
+        "good": {"bg": "E8F5E9", "text": "2E7D32", "border": "A5D6A7"},
+        "positive": {"bg": "E8F5E9", "text": "2E7D32", "border": "A5D6A7"},
+        "bad": {"bg": "FFEBEE", "text": "C00000", "border": "FFCDD2"},
+        "negative": {"bg": "FFEBEE", "text": "C00000", "border": "FFCDD2"},
+        "warning": {"bg": "FFF8E1", "text": "F57F17", "border": "FFE082"},
+        "primary": {"bg": "D6DEEC", "text": PRIMARY, "border": PRIMARY},
+        "neutral": {"bg": GRAY_FILL, "text": GRAY_2, "border": GRAY_LINE},
+    }
+    cfg = sentiment_colors.get(sentiment, sentiment_colors["neutral"])
+    calc_w = w or max(1.8, len(str(text)) * 0.22 + 0.5)
+    pill = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Cm(x), Cm(y), Cm(calc_w), Cm(h))
+    pill.adjustments[0] = 0.5
+    _solid(pill, cfg["bg"])
+    _line(pill, cfg["border"], 0.6)
+    ptf = pill.text_frame
+    ptf.margin_left = ptf.margin_right = ptf.margin_top = ptf.margin_bottom = 0
+    p = ptf.paragraphs[0]
+    p.alignment = PP_ALIGN.CENTER
+    r = p.add_run()
+    r.text = str(text)
+    set_font(r, font_size, bold, cfg["text"])
+    return pill
+
+
+def hero_metric_card(slide, x, y, w, h, value, unit="", label="",
+                     trend_text=None, trend_sentiment="good", note=None,
+                     accent_top=True, bg_color=None):
+    """Render a high-impact hero metric card with big number and trend badge."""
+    card = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Cm(x), Cm(y), Cm(w), Cm(h))
+    card.adjustments[0] = 0.06
+    _solid(card, bg_color or GRAY_FILL)
+    _line(card, GRAY_LINE, 0.6)
+
+    if accent_top:
+        strip = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Cm(x + 0.05), Cm(y + 0.02), Cm(w - 0.1), Cm(0.12))
+        _solid(strip, PRIMARY)
+        _line(strip, None)
+
+    add_textbox(slide, str(label).upper(), x + 0.35, y + 0.22, w - 0.7, 0.4, size=8.5, bold=True, color=GRAY_2)
+    val_str = f"{value}{unit}"
+    add_textbox(slide, val_str, x + 0.35, y + 0.62, w - 0.7, 0.85, size=22, bold=True, color=PRIMARY)
+
+    cy = y + 1.55
+    if trend_text:
+        badge_pill(slide, trend_text, x + 0.35, cy, h=0.48, sentiment=trend_sentiment, font_size=8.0)
+        cy += 0.55
+    if note:
+        add_textbox(slide, str(note), x + 0.35, cy, w - 0.7, 0.45, size=8.0, color=GRAY_3)
+    return card
+
+
+def callout_box(slide, text, x, y, w, h, title="Key takeaway", accent_color=None, bg_color=None):
+    """Render a highlighted takeaway/insight container with left accent border."""
+    accent = accent_color or PRIMARY
+    bg = bg_color or "F4F6F9"
+    box = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Cm(x), Cm(y), Cm(w), Cm(h))
+    _solid(box, bg)
+    _line(box, GRAY_LINE, 0.5)
+
+    bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Cm(x), Cm(y), Cm(0.18), Cm(h))
+    _solid(bar, accent)
+    _line(bar, None)
+
+    if title:
+        add_textbox(slide, title, x + 0.35, y + 0.18, w - 0.55, 0.45, size=10.5, bold=True, color=accent)
+        add_textbox(slide, text, x + 0.35, y + 0.65, w - 0.55, h - 0.8, size=9.5, color=GRAY_TEXT)
+    else:
+        add_textbox(slide, text, x + 0.35, y + 0.25, w - 0.55, h - 0.5, size=9.5, color=GRAY_TEXT)
+    return box
+
+
+def chevron_process_flow(slide, steps, x, y, w, h, active_step=None):
+    """Render horizontal process/phase step cards with directional connectors.
+
+    steps: [(step_num_or_title, header, description_or_bullets), ...]
+    """
+    n = len(steps)
+    if n == 0:
+        return
+    gap = 0.35
+    card_w = (w - gap * (n - 1)) / n
+    for i, step in enumerate(steps):
+        step_id = step[0] if len(step) > 0 else f"{i+1:02d}"
+        header = step[1] if len(step) > 1 else ""
+        detail = step[2] if len(step) > 2 else ""
+
+        is_active = active_step is not None and (active_step == i or active_step == step_id)
+        cx = x + i * (card_w + gap)
+
+        card = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Cm(cx), Cm(y), Cm(card_w), Cm(h))
+        card.adjustments[0] = 0.06
+        _solid(card, "D6DEEC" if is_active else GRAY_FILL)
+        _line(card, PRIMARY if is_active else GRAY_LINE, 1.0 if is_active else 0.6)
+
+        badge_w = max(0.9, len(str(step_id)) * 0.22 + 0.35)
+        num_badge = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Cm(cx + 0.25), Cm(y + 0.25), Cm(badge_w), Cm(0.55))
+        num_badge.adjustments[0] = 0.5
+        _solid(num_badge, PRIMARY if is_active else "6C86B3")
+        _line(num_badge, None)
+        nb_tf = num_badge.text_frame
+        nb_tf.margin_left = nb_tf.margin_right = nb_tf.margin_top = nb_tf.margin_bottom = 0
+        p = nb_tf.paragraphs[0]
+        p.alignment = PP_ALIGN.CENTER
+        r = p.add_run()
+        r.text = str(step_id)
+        set_font(r, 9.0, True, "FFFFFF")
+
+        add_textbox(slide, header, cx + badge_w + 0.35, y + 0.25, card_w - badge_w - 0.5, 0.55, size=10, bold=True, color=PRIMARY if is_active else GRAY_TEXT)
+
+        if isinstance(detail, (list, tuple)):
+            dy = y + 0.95
+            for pt in detail:
+                add_textbox(slide, f"• {pt}", cx + 0.3, dy, card_w - 0.6, 0.45, size=8.5, color=GRAY_2)
+                dy += 0.48
+        else:
+            add_textbox(slide, str(detail), cx + 0.3, y + 0.95, card_w - 0.6, h - 1.1, size=8.8, color=GRAY_2)
+
+        if i < n - 1:
+            arr_x = cx + card_w + 0.06
+            arr_y = y + h / 2 - 0.2
+            add_textbox(slide, "▶", arr_x, arr_y, gap - 0.08, 0.4, size=8, color=GRAY_3, align=PP_ALIGN.CENTER)
 
 
 def chart_with_data_table(slide, chart_builder, table_headers, table_rows,
