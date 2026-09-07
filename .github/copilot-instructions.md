@@ -15,17 +15,18 @@ Required artifacts: `storyline.md`, `briefs.yaml`, `evidence.json`, `research-lo
 Use the 8-step flow from `SKILL.md`:
 
 1. Clarify demand, set content-density mode and create the private draft directory.
-2. Write storyline as action titles plus a coverage map and persist `storyline.md`.
+2. Read `references/problem-framing.md` and record the decision, issues and falsifiable hypotheses in the private `briefs.yaml` under `analysis_plan`. Write provisional action titles plus a coverage map to `storyline.md`; revise them with evidence rather than freezing them before research.
 3. Build page briefs with required data points, quantification, concrete benchmark, comparison basis, analysis method, evidence IDs, insight annotations, decision implication and appendix link; persist `briefs.yaml`.
 4. If an analytical title lacks a number/range/threshold, create a `title_quantification` task. Keep a non-numeric title only after reasonable searches and a documented rationale.
-5. Run Evidence Research. Quantitative tasks should normally return a core metric, 2–3 comparable time points, one to two comparable entities/scenarios, support evidence and counter-evidence. Persist findings to `evidence.json` and search decisions to `research-log.md`.
-6. Run `qa_briefs.py`, resolve errors and normally fix research-heavy warnings before freezing `baseline/`.
+5. Run Evidence Research. Link tasks to hypotheses and record decision impact, priority/rationale, reversal conditions, must-resolve unknowns, budget and stopping rationale. Quantitative tasks should normally return a core metric, 2–3 comparable time points, one to two comparable entities/scenarios, support evidence and counter-evidence. Persist findings to `evidence.json` and search decisions to `research-log.md`. Unavailable data or exhausted budget is not proof of a hypothesis.
+6. Run `qa_briefs.py --stage freeze`, resolve errors and normally fix research-heavy warnings before freezing `baseline/`. Default `research` mode permits drafts, not production. Review MECE, causality and feasibility separately from automated structural checks.
 7. Generate core and appendix pages, then run consulting, quantification and content-depth QA.
-8. Run final PPTX QA with both facts and briefs.
+8. Run final PPTX QA with both facts and briefs. Prepare private `delivery_readiness` records for stakeholder objections, supporting pages/evidence, Q&A, actual pre-read status and unresolved dissent. Do not imply communication occurred or send materials without authorization.
 
 ```bash
 python scripts/qa_briefs.py <private-draft-dir>/briefs.yaml \
   --facts <private-draft-dir>/evidence.json \
+  --stage freeze \
   --json
 
 python scripts/qa_pptx.py <deck.pptx> \
@@ -49,8 +50,10 @@ Use `scripts/consulting_layouts.py` for page skeletons and `scripts/consulting_s
 - Explicit conceptual-framework pages may be exempt, but should normally remain below 25% of eligible pages.
 - Avoid generic five-box frameworks, icon rows, unquantified maturity models and architecture diagrams without baselines, targets, trade-offs or dependencies.
 - Roadmaps require quantified scope, budget or KPI gates by wave.
+- Recommendations and roadmaps also need an `implementation_check` explaining persistent blockers, prior attempts or explicit unknowns, capacity gaps, evidence, mitigation, ownership and release conditions.
 - Use appendix pages for full tables, formulas, source definitions, sensitivities, architecture details and rejected alternatives.
 - Do not shrink fonts below repository tokens; split the page.
+- Use `scripts/design_tokens.py` and `references/visual-system.md` for shared roles and layout bands. Require bilingual chart XML as well as slide XML, reserve full text/annotation footprints, and reject capacity failures before drawing rather than dropping text or silently shrinking it.
 
 For a typical 10-page core deck, target 25–50 non-duplicative facts/calculations, 8–15 relevant sources, at least 5 data-bearing exhibits and at least 3 appendix pages, unless the topic genuinely lacks evidence.
 
@@ -62,6 +65,7 @@ Hard prohibitions:
 - Do not parallelize storyline writing.
 - Do not generate page modules until storyline, page briefs and evidence findings are frozen.
 - Do not fabricate data, false precision or duplicate facts to satisfy density gates.
+- Do not freeze with unresolved critical hypotheses, unfinished title tasks or core pages missing a hypothesis link. Keep rejected hypotheses and counter-evidence visible in their disposition and linked analysis.
 - Do not generate concept-only pages unless explicitly requested or used as cover/section divider.
 - Do not introduce new colors, fonts or sizing outside repository helpers and theme tokens.
 - Do not store customer-identifiable information in this public skill repository.

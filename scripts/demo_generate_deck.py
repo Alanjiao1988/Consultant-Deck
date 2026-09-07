@@ -9,6 +9,7 @@ import sys
 
 import yaml
 from pptx import Presentation
+from pptx.enum.text import MSO_ANCHOR
 from pptx.util import Cm
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,6 +25,7 @@ from scripts.consulting_shapes import (
     driver_tree,
     native_chart,
 )
+from scripts.qa_briefs import run_qa as run_brief_qa
 
 
 def blank(prs):
@@ -132,6 +134,106 @@ def build_demo_briefs():
     return {
         "content_density_target": "research-heavy",
         "max_framework_share": 0.25,
+        "analysis_plan": {
+            "decision_question": "Should the illustrative bank fund an evidence-gated first wave rather than scale every pilot?",
+            "issues": [
+                {"id": "I0", "question": "Under what conditions should the program proceed?", "decomposition_basis": "Economics, demand, performance, cost and readiness"},
+                {"id": "I1", "parent_id": "I0", "question": "Does the investment clear the hurdle?", "decomposition_basis": "Base case versus adoption downside"},
+                {"id": "I2", "parent_id": "I0", "question": "Does operating demand warrant shared capacity?", "decomposition_basis": "Comparable workflow volumes and automation"},
+                {"id": "I3", "parent_id": "I0", "question": "Is the performance target defensible?", "decomposition_basis": "Company performance versus named peers"},
+                {"id": "I4", "parent_id": "I0", "question": "Which delivery costs and constraints matter?", "decomposition_basis": "Cost components and staged deployment"},
+                {"id": "I5", "parent_id": "I0", "question": "Which use cases are ready to scale?", "decomposition_basis": "Value, readiness and release conditions"},
+            ],
+            "hypotheses": [
+                {
+                    "id": "H1", "issue_id": "I1",
+                    "claim": "Fund the first wave conditionally rather than commit the full rollout",
+                    "must_be_true": "The base case clears the hurdle and adoption risk is controlled",
+                    "disproof_test": "Downside adoption persists and payback exceeds the investment hurdle",
+                    "status": "supported", "decision_critical": True,
+                    "supporting_evidence_ids": ["F002", "F003", "F004A"],
+                    "counter_evidence_ids": ["F307"],
+                    "counter_search_summary": "Synthetic downside comparison only; no external research or client validation is claimed",
+                    "disposition": "Retain the downside in the appendix and make funding conditional on adoption evidence",
+                    "page_ids": [2, 7],
+                },
+                {
+                    "id": "H2", "issue_id": "I2",
+                    "claim": "Growing workflow demand warrants assessing shared platform capacity",
+                    "must_be_true": "The historical workflow counts use a comparable definition",
+                    "disproof_test": "Scope changes rather than real demand explain the apparent increase",
+                    "status": "supported", "decision_critical": True,
+                    "supporting_evidence_ids": ["F005", "F008", "F009", "F012"],
+                    "counter_evidence_ids": [],
+                    "counter_search_summary": "Illustrative trend does not establish causation; real scope and adoption checks remain necessary",
+                    "disposition": "Use the trend as a capacity-planning assumption, not proof of productivity gains",
+                    "page_ids": [3],
+                },
+                {
+                    "id": "H3", "issue_id": "I3",
+                    "claim": "Use the peer median as an initial target rather than the highest peer value",
+                    "must_be_true": "The peer metric definitions are comparable",
+                    "disproof_test": "Peer scope or operating mix explains the apparent gap",
+                    "status": "supported", "decision_critical": True,
+                    "supporting_evidence_ids": ["F013", "F017"],
+                    "counter_evidence_ids": ["F016"],
+                    "counter_search_summary": "The synthetic low peer shows dispersion; this is not independent market research",
+                    "disposition": "Retain the full peer range and the comparability caveat",
+                    "page_ids": [4],
+                },
+                {
+                    "id": "H4", "issue_id": "I4",
+                    "claim": "Control platform and delivery scope without ignoring data and change costs",
+                    "must_be_true": "The cost components reconcile and delivery capacity can support the waves",
+                    "disproof_test": "Excluded costs or delivery constraints overturn the proposed scope",
+                    "status": "supported", "decision_critical": True,
+                    "supporting_evidence_ids": ["F018", "C002", "F404", "F405", "F406"],
+                    "counter_evidence_ids": ["C005"],
+                    "counter_search_summary": "The synthetic residual cost is retained; financing, tax and client capacity are not validated",
+                    "disposition": "Stage commitments and validate capacity before releasing each wave",
+                    "page_ids": [5, 8],
+                },
+                {
+                    "id": "H5", "issue_id": "I5",
+                    "claim": "Scale the first three use cases while remediating less-ready channels",
+                    "must_be_true": "Business owners validate the value and readiness assumptions",
+                    "disproof_test": "Control or data gaps prevent the selected use cases from meeting their release criteria",
+                    "status": "supported", "decision_critical": True,
+                    "supporting_evidence_ids": ["F101", "F102", "F103", "F201", "F202", "F203", "F407"],
+                    "counter_evidence_ids": ["F207"],
+                    "counter_search_summary": "Synthetic customer-chatbot readiness illustrates a limitation; no actual pilot evaluation is claimed",
+                    "disposition": "Retain low-readiness options in remediation and apply the staged exit gates",
+                    "page_ids": [6, 8],
+                },
+            ],
+            "research_tasks": [
+                {
+                    "id": "R1", "hypothesis_ids": ["H1", "H4"],
+                    "decision_impact": "Investment timing and the funding envelope",
+                    "priority": "high", "priority_rationale": "The downside can reverse the funding decision",
+                    "reversal_condition": "Adoption downside or excluded costs invalidate the hurdle",
+                    "must_resolve_unknowns": ["Actual adoption and delivery capacity before any real client decision"],
+                    "research_budget": "Synthetic example only; no external research is authorized or claimed",
+                    "stop_reason": "decision_stable_with_disclosed_uncertainty",
+                    "stop_rationale": "Enough illustrative inputs to demonstrate conditional approval, not to authorize a real investment",
+                }
+            ],
+        },
+        "delivery_readiness": {
+            "preparation_status": "pending",
+            "stakeholder_groups": [
+                {
+                    "group": "Illustrative investment sponsor",
+                    "decision_rights": "Approve a conditional first-wave envelope",
+                    "likely_objections": ["Downside payback exceeds the hurdle"],
+                    "linked_pages": [2, 5, 7, 8],
+                    "evidence_ids": ["F004A", "F307"],
+                    "response": "Retain the downside scenario and staged release conditions in the discussion",
+                    "pre_read_status": "not_sent",
+                    "unresolved_dissent": "No stakeholder review has occurred; this is a preparation example",
+                }
+            ],
+        },
         "pages": [
             {
                 "page": 1,
@@ -147,11 +249,20 @@ def build_demo_briefs():
                 "required_data_points": ["12 prioritized use cases", "18-month payback", "$18m net benefit", "22% saving"],
                 "quantification": {"baseline": "current fragmented pilots", "target": "12 use cases", "gap": "18-month payback"},
                 "comparison_basis": {"type": "baseline_to_target"},
-                "benchmark": {"type": "investment hurdle", "threshold": "payback below 24 months"},
+                "benchmark": {"type": "investment hurdle", "threshold": "payback below 24 months", "evidence_ids": ["F004A"]},
                 "analysis_method": "executive synthesis",
                 "primary_exhibit": "four-row decision metric table",
                 "insight_annotations": ["Value is concentrated in the first wave", "Payback remains inside a 24-month hurdle"],
                 "decision_implication": "Approve the platform-first first wave and evidence-gated scaling",
+                "implementation_check": {
+                    "why_not_already": "The illustrative case assumes fragmented pilots and uncertain value capture",
+                    "previous_attempts": "No real client history is provided; discovery is required",
+                    "blocker_evidence_ids": ["F022", "F307"],
+                    "capacity_gap": "Actual sponsor, delivery and adoption capacity are unverified",
+                    "mitigation": "Validate capacity and stage funding against adoption and control evidence",
+                    "accountable_owner": "Illustrative program sponsor",
+                    "release_condition": "Confirm the assumptions and each wave's exit criteria before real deployment",
+                },
                 "data_source": ["Illustrative portfolio baseline", "Illustrative operations model"],
                 "caveat": "Illustrative assumptions require client validation",
                 "appendix_link": "A1-A2",
@@ -167,7 +278,7 @@ def build_demo_briefs():
                 "required_data_points": ["four-year workflow volume", "four-year automation rate", "calculated CAGR"],
                 "quantification": {"baseline": 48, "target": 105, "gap": "29.8% CAGR"},
                 "comparison_basis": {"type": "historical trend", "periods": ["FY2022", "FY2023", "FY2024", "FY2025"]},
-                "benchmark": {"type": "internal historical", "value": "FY2022 baseline"},
+                "benchmark": {"entity": "FY2022 workflow baseline", "value": 48, "evidence_ids": ["F005"]},
                 "analysis_method": "combo trend plus CAGR",
                 "primary_exhibit": "column and line combo chart",
                 "insight_annotations": ["Volume more than doubles", "Automation reaches 27% by FY2025"],
@@ -187,7 +298,7 @@ def build_demo_briefs():
                 "required_data_points": ["company value", "three peer values", "peer median"],
                 "quantification": {"baseline": "31%", "target": "35%+", "gap": "4 percentage points"},
                 "comparison_basis": {"type": "peer benchmark"},
-                "benchmark": {"entities": ["Peer A", "Peer B", "Peer C"], "value": "35% median"},
+                "benchmark": {"entities": ["Peer A", "Peer B", "Peer C"], "value": "35% median", "evidence_ids": ["F017"]},
                 "analysis_method": "horizontal benchmark",
                 "primary_exhibit": "benchmark bar with median line",
                 "insight_annotations": ["Company trails the median", "Peer dispersion indicates a reachable range"],
@@ -207,7 +318,7 @@ def build_demo_briefs():
                 "required_data_points": ["total TCO", "four cost branches", "platform plus delivery subtotal"],
                 "quantification": {"baseline": "$24m TCO", "target": "$15m platform and delivery focus", "gap": "$9m other costs"},
                 "comparison_basis": {"type": "cost decomposition"},
-                "benchmark": {"type": "share of total", "value": "$15m of $24m"},
+                "benchmark": {"entity": "Platform and delivery versus total TCO", "value": "$15m of $24m", "evidence_ids": ["C002", "F018"]},
                 "analysis_method": "driver tree",
                 "primary_exhibit": "quantified TCO driver tree",
                 "insight_annotations": ["Platform and delivery dominate spend", "Change cost remains material at $3m"],
@@ -227,7 +338,7 @@ def build_demo_briefs():
                 "required_data_points": ["eight annual value estimates", "eight readiness scores", "ranked first-wave set"],
                 "quantification": {"range": "$1.2m-$5.8m value and 55%-91% readiness"},
                 "comparison_basis": {"type": "use-case portfolio"},
-                "benchmark": {"type": "first-wave threshold", "threshold": "readiness above 70%"},
+                "benchmark": {"type": "first-wave threshold", "threshold": "readiness above 70%", "source": "Illustrative first-wave planning assumption"},
                 "analysis_method": "dense portfolio table",
                 "primary_exhibit": "eight-row data table",
                 "insight_annotations": ["RM copilot has the highest value", "Call summary has the highest readiness"],
@@ -247,7 +358,7 @@ def build_demo_briefs():
                 "required_data_points": ["three adoption scenarios", "three net-benefit outcomes", "three payback outcomes"],
                 "quantification": {"range": "40%-80% adoption, $10m-$26m net benefit"},
                 "comparison_basis": {"type": "downside_base_upside"},
-                "benchmark": {"type": "base case", "value": "60% adoption"},
+                "benchmark": {"entity": "Base-case adoption", "value": "60% adoption", "evidence_ids": ["F302"]},
                 "analysis_method": "scenario table",
                 "primary_exhibit": "three-scenario dense table",
                 "insight_annotations": ["Adoption is the largest value lever", "Downside payback extends to 30 months"],
@@ -267,7 +378,7 @@ def build_demo_briefs():
                 "required_data_points": ["systems per wave", "spend per wave", "exit gate per wave", "portfolio totals"],
                 "quantification": {"target": "54 systems, $9.5m, 95% gate"},
                 "comparison_basis": {"type": "wave progression"},
-                "benchmark": {"type": "exit criteria", "threshold": "70%, 85%, 95%"},
+                "benchmark": {"type": "exit criteria", "threshold": "70%, 85%, 95%", "evidence_ids": ["F407", "F408", "F409"]},
                 "analysis_method": "detailed roadmap table",
                 "primary_exhibit": "wave workplan table",
                 "insight_annotations": ["Scope expands after each gate", "Spend is staged rather than committed upfront"],
@@ -298,6 +409,16 @@ def write_demo_briefs(path):
 
 def generate(output=ROOT / "examples" / "demo_ai_transformation.pptx",
              evidence_output=None, briefs_output=None):
+    output = Path(output)
+    evidence_path = Path(evidence_output) if evidence_output else output.with_suffix(".evidence.json")
+    briefs_path = Path(briefs_output) if briefs_output else output.with_suffix(".briefs.yaml")
+    write_demo_evidence(evidence_path)
+    write_demo_briefs(briefs_path)
+    findings = run_brief_qa(briefs_path, evidence_path, stage="freeze")
+    if findings:
+        details = "; ".join(f"{finding.check}: {finding.message}" for finding in findings)
+        raise ValueError(f"Demo briefs are not ready to freeze: {details}")
+
     prs = Presentation()
     prs.slide_width = Cm(SLIDE_W)
     prs.slide_height = Cm(SLIDE_H)
@@ -326,6 +447,7 @@ def generate(output=ROOT / "examples" / "demo_ai_transformation.pptx",
         column_widths=[0.28, 0.22, 0.50],
         highlight_rows=[1],
         font_size=10,
+        vertical_anchor=MSO_ANCHOR.MIDDLE,
     )
     add_textbox(slide, "建议：批准 platform-first Wave 1，并以 adoption 与 control gate 决定后续扩展。", 1.4, 12.0, 29.5, 1.0, 11, True)
     add_footer(slide, 2, "Illustrative portfolio baseline；Illustrative operations model", lang="zh")
@@ -342,7 +464,7 @@ def generate(output=ROOT / "examples" / "demo_ai_transformation.pptx",
         value_format="0",
         secondary_value_format='0"%"',
     )
-    cagr_annotation(slide, 48, 105, 3, 3.0, 4.2, 18.8, 4.2)
+    cagr_annotation(slide, 48, 105, 3, 3.0, 3.1, 18.8, 3.1)
     add_textbox(slide, "105", 24.2, 3.4, 3.0, 0.7, 15, True)
     add_textbox(slide, "FY2025 workflow volume", 24.2, 4.1, 6.2, 0.6, 9)
     add_textbox(slide, "27%", 24.2, 5.3, 3.0, 0.7, 15, True)
@@ -457,13 +579,8 @@ def generate(output=ROOT / "examples" / "demo_ai_transformation.pptx",
     add_textbox(slide, "95% final gate", 20.0, 11.5, 5.5, 0.8, 16, True)
     add_footer(slide, 8, "Illustrative delivery plan；A2", lang="zh")
 
-    output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
     prs.save(output)
-    evidence_path = Path(evidence_output) if evidence_output else output.with_suffix(".evidence.json")
-    briefs_path = Path(briefs_output) if briefs_output else output.with_suffix(".briefs.yaml")
-    write_demo_evidence(evidence_path)
-    write_demo_briefs(briefs_path)
     print(output)
     print(evidence_path)
     print(briefs_path)

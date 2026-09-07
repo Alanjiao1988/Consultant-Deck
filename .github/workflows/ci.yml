@@ -37,6 +37,7 @@ jobs:
         run: |
           python scripts/qa_briefs.py examples/demo_ai_transformation.briefs.yaml \
             --facts examples/demo_ai_transformation.evidence.json \
+            --stage freeze \
             --fail-on-warning \
             --json
 
@@ -103,6 +104,11 @@ jobs:
 
       - name: Run semantic exhibit QA
         run: |
+          python scripts/qa_briefs.py examples/demo_regulatory_map.briefs.yaml \
+            --facts examples/demo_regulatory_map.evidence.json \
+            --stage freeze \
+            --fail-on-warning \
+            --json
           python scripts/qa_exhibits.py examples/demo_regulatory_map.exhibits.json \
             --facts examples/demo_regulatory_map.evidence.json \
             --fail-on-warning \
@@ -110,6 +116,23 @@ jobs:
 
       - name: Run map render QA
         run: python scripts/qa_map_render.py examples/demo_regulatory_map.pptx --json
+
+      - name: Require zero map PPTX findings
+        run: |
+          python - <<'PY'
+          from dataclasses import asdict
+          from pathlib import Path
+          import json
+          from scripts.qa_pptx import run_qa
+
+          findings = run_qa(
+              Path("examples/demo_regulatory_map.pptx"),
+              Path("examples/demo_regulatory_map.evidence.json"),
+              Path("examples/demo_regulatory_map.briefs.yaml"),
+          )
+          print(json.dumps([asdict(item) for item in findings], ensure_ascii=False, indent=2))
+          raise SystemExit(1 if findings else 0)
+          PY
 
       - name: Upload rendered map preview
         if: always()

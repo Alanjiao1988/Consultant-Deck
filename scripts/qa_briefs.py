@@ -71,26 +71,33 @@ def _load_yaml(path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     return data, pages
 
 
-def _load_evidence(path: Path | None) -> tuple[dict[str, dict[str, Any]], int, set[str]]:
+def _load_evidence(path: Path | None) -> tuple[dict[str, dict[str, Any]], set[str], list[Finding]]:
     if path is None:
-        return {}, 0, set()
+        return {}, set(), []
     data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("evidence JSON must be a mapping")
     records: dict[str, dict[str, Any]] = {}
     sources: set[str] = set()
-    count = 0
+    findings: list[Finding] = []
     for section in ("facts", "calculations"):
-        for item in data.get(section, []):
+        items = data.get(section, [])
+        if not isinstance(items, list):
+            raise ValueError(f"evidence '{section}' must be a list")
+        for item in items:
             if not isinstance(item, dict):
                 continue
             item_id = str(item.get("id", "")).strip()
             if not item_id:
                 continue
+            if item_id in records:
+                findings.append(Finding("error", None, "evidence_reference", f"Duplicate evidence ID: {item_id}"))
+                continue
             records[item_id] = item
-            count += 1
             source = str(item.get("source", "")).strip()
             if source:
                 sources.add(source)
-    return records, count, sources
+    return records, sources, findings
 
 
 def _page_number(page: dict[str, Any], index: int) -> int | str:
@@ -119,14 +126,225 @@ def _has_numeric_title(title: str) -> bool:
     return re.search(r"\d", title or "") is not None
 
 
-def run_qa(briefs_path: Path, evidence_path: Path | None = None) -> list[Finding]:
-    deck_meta, pages = _load_yaml(briefs_path)
-    evidence, evidence_count, sources = _load_evidence(evidence_path)
+def _has_text(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _reference_ids(value: Any, findings: list[Finding], page: int | str | None,
+                   check: str, field: str) -> list[str]:
+    result: list[str] = []
+    for item in _as_list(value):
+        if not _has_text(item):
+            findings.append(Finding("error", page, check, f"{field} must contain non-empty string IDs"))
+            continue
+        item_id = item.strip()
+        if item_id in result:
+            findings.append(Finding("error", page, check, f"Duplicate ID in {field}: {item_id}"))
+        else:
+            result.append(item_id)
+    return result
+
+
+def _has_numeric_anchor(value: Any) -> bool:
+    if isinstance(value, bool):
+        return False
+    if isinstance(value, int):
+        return True
+    if isinstance(value, float):
+        return math.isfinite(value)
+    if isinstance(value, (list, tuple)):
+        return bool(value) and all(_has_numeric_anchor(item) for item in value)
+    if isinstance(value, dict):
+        return bool(value) and all(_has_numeric_anchor(item) for item in value.values())
+    if isinstance(value, str):
+        tokens = re.findall(r"[-+]?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)(?:[eE][-+]?\d+)?", value)
+        return bool(tokens) and all(math.isfinite(float(token.replace(",", ""))) for token in tokens)
+    return False
+
+
+def _freeze_title_qa(page: dict[str, Any], page_num: int | str) -> list[Finding]:
+    title = str(page.get("action_title", ""))
+    task = page.get("title_quantification")
+    if task is None and _has_numeric_title(title):
+        return []
+    if not isinstance(task, dict):
+        return [Finding("error", page_num, "title_quantification", "Freeze requires a completed title-quantification mapping")]
+    status = task.get("status")
+    if status == "resolved":
+        if not (_has_numeric_title(title) and _has_text(task.get("metric"))
+                and _has_numeric_anchor(task.get("value")) and _has_text(task.get("unit"))):
+            return [Finding("error", page_num, "title_quantification", "A resolved title task needs a numeric title, metric, finite value and unit")]
+    elif status == "justified_non_numeric":
+        if not _has_text(task.get("rationale")):
+            return [Finding("error", page_num, "title_quantification", "A non-numeric title needs a substantive rationale")]
+        if task.get("basis") != "qualitative_decision":
+            attempts = task.get("attempts")
+            if (not isinstance(attempts, int) or isinstance(attempts, bool) or attempts < 3
+                    or not _has_text(task.get("search_log"))):
+                return [Finding("error", page_num, "title_quantification", "Search-based title justification needs at least three attempts and a search_log; a genuinely qualitative decision must explicitly set basis=qualitative_decision")]
+    else:
+        return [Finding("error", page_num, "title_quantification", f"Title research is not complete at freeze: {status!r}")]
+    return []
+
+
+def _freeze_benchmark_qa(page: dict[str, Any], page_num: int | str,
+                         evidence: dict[str, dict[str, Any]]) -> list[Finding]:
+    benchmark = page.get("benchmark")
+    if not isinstance(benchmark, dict):
+        return [Finding("error", page_num, "benchmark", "Freeze requires a structured, concrete benchmark")]
     findings: list[Finding] = []
+    entities = _as_list(benchmark.get("entities"))
+    comparator = _has_text(benchmark.get("entity")) or (bool(entities) and all(_has_text(item) for item in entities))
+    named_threshold = _has_text(benchmark.get("type")) and _has_numeric_anchor(benchmark.get("threshold"))
+    if not comparator and not named_threshold:
+        findings.append(Finding("error", page_num, "benchmark", "Benchmark needs a named entity/entities or a named type with an explicit numeric threshold"))
+    if not any(_has_numeric_anchor(benchmark.get(key)) for key in ("value", "values", "range", "threshold")):
+        findings.append(Finding("error", page_num, "benchmark", "Benchmark needs a finite numeric value, range or threshold, not only a comparison label"))
+    ids = _reference_ids(benchmark.get("evidence_ids"), findings, page_num, "benchmark", "benchmark.evidence_ids")
+    if not _has_text(benchmark.get("source")) and not ids:
+        findings.append(Finding("error", page_num, "benchmark", "Benchmark needs a source or registered evidence_ids"))
+    for item_id in ids:
+        if item_id not in evidence:
+            findings.append(Finding("error", page_num, "evidence_reference", f"Unknown benchmark evidence ID: {item_id}"))
+    return findings
+
+
+def _analysis_plan_qa(deck_meta: dict[str, Any], pages: list[dict[str, Any]],
+                      evidence: dict[str, dict[str, Any]], evidence_supplied: bool,
+                      stage: str) -> list[Finding]:
+    page_map = {
+        _page_number(page, index): page for index, page in enumerate(pages)
+        if isinstance(page, dict) and isinstance(_page_number(page, index), int)
+        and not isinstance(_page_number(page, index), bool) and _page_number(page, index) > 0
+    }
+    core_pages = {number for number, page in page_map.items() if not _is_exempt(page) and _page_role(page) != "appendix"}
+    plan = deck_meta.get("analysis_plan")
+    if plan is None:
+        if stage == "freeze" and core_pages:
+            return [Finding("error", None, "analysis_plan", "Freeze requires an analysis_plan linking the decision, issues, hypotheses, evidence and core pages")]
+        return []
+    if not isinstance(plan, dict):
+        return [Finding("error", None, "analysis_plan", "analysis_plan must be a mapping")]
+    findings: list[Finding] = []
+    completeness = "error" if stage == "freeze" else "warning"
+    if not _has_text(plan.get("decision_question")):
+        findings.append(Finding(completeness, None, "analysis_plan", "Missing decision_question"))
+
+    def index_records(field: str) -> dict[str, dict[str, Any]]:
+        items = plan.get(field)
+        if not isinstance(items, list) or not items:
+            findings.append(Finding(completeness, None, "analysis_plan", f"{field} must be a non-empty list"))
+            return {}
+        indexed: dict[str, dict[str, Any]] = {}
+        for item in items:
+            if not isinstance(item, dict) or not _has_text(item.get("id")):
+                findings.append(Finding("error", None, "analysis_plan", f"Each {field} record needs a non-empty string id"))
+                continue
+            item_id = item["id"].strip()
+            if item_id in indexed:
+                findings.append(Finding("error", None, "analysis_plan", f"Duplicate {field} ID: {item_id}"))
+                continue
+            indexed[item_id] = item
+        return indexed
+
+    issues = index_records("issues")
+    hypotheses = index_records("hypotheses")
+    parents: dict[str, str] = {}
+    for issue_id, issue in issues.items():
+        for field in ("question", "decomposition_basis"):
+            if not _has_text(issue.get(field)):
+                findings.append(Finding(completeness, None, "analysis_plan", f"Issue {issue_id} needs {field}"))
+        parent = issue.get("parent_id")
+        if parent is not None:
+            if not _has_text(parent) or parent.strip() not in issues:
+                findings.append(Finding("error", None, "analysis_reference", f"Issue {issue_id} has an unknown parent_id: {parent!r}"))
+            else:
+                parents[issue_id] = parent.strip()
+
+    checked: set[str] = set()
+    for issue_id in issues:
+        visiting: set[str] = set()
+        current: str | None = issue_id
+        while current is not None and current not in checked:
+            if current in visiting:
+                findings.append(Finding("error", None, "analysis_reference", f"Issue hierarchy contains a cycle involving {current}"))
+                break
+            visiting.add(current)
+            current = parents.get(current)
+        checked.update(visiting)
+
+    covered_issues: set[str] = set()
+    covered_pages: set[int] = set()
+    for hypothesis_id, hypothesis in hypotheses.items():
+        for field in ("claim", "must_be_true", "disproof_test", "counter_search_summary", "disposition"):
+            if not _has_text(hypothesis.get(field)):
+                findings.append(Finding(completeness, None, "hypothesis", f"Hypothesis {hypothesis_id} needs {field}"))
+        issue_id = hypothesis.get("issue_id")
+        if not _has_text(issue_id) or issue_id.strip() not in issues:
+            findings.append(Finding("error", None, "analysis_reference", f"Hypothesis {hypothesis_id} has an unknown issue_id: {issue_id!r}"))
+        else:
+            covered_issues.add(issue_id.strip())
+
+        status = hypothesis.get("status")
+        critical = hypothesis.get("decision_critical")
+        if not isinstance(critical, bool):
+            findings.append(Finding(completeness, None, "hypothesis", f"Hypothesis {hypothesis_id} needs an explicit decision_critical boolean"))
+        if status not in ("supported", "refuted", "unresolved"):
+            findings.append(Finding("error", None, "hypothesis", f"Hypothesis {hypothesis_id} has an invalid status: {status!r}"))
+        elif status == "unresolved":
+            if critical is not False:
+                findings.append(Finding(completeness, None, "hypothesis", f"Decision-critical hypothesis {hypothesis_id} remains unresolved"))
+            elif not _has_text(hypothesis.get("uncertainty_owner")):
+                findings.append(Finding(completeness, None, "hypothesis", f"Unresolved noncritical hypothesis {hypothesis_id} needs an uncertainty_owner and a bounded disposition"))
+
+        support = _reference_ids(hypothesis.get("supporting_evidence_ids"), findings, None, "analysis_reference", f"{hypothesis_id}.supporting_evidence_ids")
+        counter = _reference_ids(hypothesis.get("counter_evidence_ids"), findings, None, "analysis_reference", f"{hypothesis_id}.counter_evidence_ids")
+        if status == "supported" and not support:
+            findings.append(Finding(completeness, None, "hypothesis", f"Supported hypothesis {hypothesis_id} needs supporting evidence"))
+        if status == "refuted" and not counter:
+            findings.append(Finding(completeness, None, "hypothesis", f"Refuted hypothesis {hypothesis_id} needs counter-evidence"))
+        for item_id in set(support + counter):
+            if evidence_supplied and item_id not in evidence:
+                findings.append(Finding("error", None, "analysis_reference", f"Hypothesis {hypothesis_id} references unknown evidence: {item_id}"))
+
+        linked_pages = hypothesis.get("page_ids")
+        if not isinstance(linked_pages, list) or not linked_pages:
+            findings.append(Finding(completeness, None, "analysis_reference", f"Hypothesis {hypothesis_id} needs page_ids"))
+            linked_pages = []
+        seen_pages: set[int] = set()
+        visible_ids: set[str] = set()
+        for number in linked_pages:
+            if not isinstance(number, int) or isinstance(number, bool) or number not in page_map:
+                findings.append(Finding("error", None, "analysis_reference", f"Hypothesis {hypothesis_id} references an unknown page: {number!r}"))
+                continue
+            if number in seen_pages:
+                findings.append(Finding("error", number, "analysis_reference", f"Duplicate page in hypothesis {hypothesis_id}: {number}"))
+                continue
+            seen_pages.add(number)
+            covered_pages.add(number)
+            visible_ids.update(item.strip() for item in _as_list(page_map[number].get("evidence_ids")) if _has_text(item))
+        if stage == "freeze":
+            for item_id in sorted(set(support + counter) - visible_ids):
+                findings.append(Finding("error", None, "analysis_reference", f"Hypothesis {hypothesis_id} evidence {item_id} is absent from its linked page briefs"))
+
+    for issue_id in sorted(set(issues) - set(parents.values()) - covered_issues):
+        findings.append(Finding(completeness, None, "analysis_coverage", f"Leaf issue {issue_id} has no hypothesis"))
+    for number in sorted(core_pages - covered_pages):
+        findings.append(Finding(completeness, number, "analysis_coverage", "Core page is not linked to an analysis hypothesis"))
+    return findings
+
+
+def run_qa(briefs_path: Path, evidence_path: Path | None = None, *, stage: str = "research") -> list[Finding]:
+    if stage not in ("research", "freeze"):
+        raise ValueError("stage must be 'research' or 'freeze'")
+    deck_meta, pages = _load_yaml(briefs_path)
+    evidence, sources, findings = _load_evidence(evidence_path)
+    evidence_count = len(evidence)
     core_pages: list[dict[str, Any]] = []
     appendix_pages = 0
     conceptual_pages = 0
     eligible_pages = 0
+    seen_pages: set[str] = set()
 
     if not pages:
         return [Finding("error", None, "briefs", "No pages found in briefs YAML")]
@@ -137,6 +355,11 @@ def run_qa(briefs_path: Path, evidence_path: Path | None = None) -> list[Finding
             continue
 
         page_num = _page_number(page, index)
+        if str(page_num) in seen_pages:
+            findings.append(Finding("error", page_num, "briefs", f"Duplicate page number: {page_num}"))
+        seen_pages.add(str(page_num))
+        if stage == "freeze" and (not isinstance(page_num, int) or isinstance(page_num, bool) or page_num < 1):
+            findings.append(Finding("error", str(page_num), "briefs", "Freeze requires positive integer page numbers"))
         role = _page_role(page)
         if role == "appendix":
             appendix_pages += 1
@@ -155,7 +378,9 @@ def run_qa(briefs_path: Path, evidence_path: Path | None = None) -> list[Finding
                 findings.append(Finding("error", page_num, field, message))
 
         title = str(page.get("action_title", ""))
-        if not _has_numeric_title(title):
+        if stage == "freeze":
+            findings.extend(_freeze_title_qa(page, page_num))
+        elif not _has_numeric_title(title):
             title_quantification = page.get("title_quantification")
             if not _nonempty(title_quantification):
                 findings.append(Finding(
@@ -165,7 +390,7 @@ def run_qa(briefs_path: Path, evidence_path: Path | None = None) -> list[Finding
 
         data_points = _as_list(page.get("required_data_points"))
         insights = _as_list(page.get("insight_annotations"))
-        evidence_ids = [str(item).strip() for item in _as_list(page.get("evidence_ids")) if str(item).strip()]
+        evidence_ids = _reference_ids(page.get("evidence_ids"), findings, page_num, "evidence_reference", "evidence_ids")
         density = _density(page, deck_meta)
 
         if len(data_points) < 1:
@@ -190,7 +415,9 @@ def run_qa(briefs_path: Path, evidence_path: Path | None = None) -> list[Finding
                 ))
 
         benchmark = page.get("benchmark")
-        if isinstance(benchmark, dict):
+        if stage == "freeze":
+            findings.extend(_freeze_benchmark_qa(page, page_num, evidence))
+        elif isinstance(benchmark, dict):
             if not any(_nonempty(benchmark.get(key)) for key in ("entity", "entities", "value", "values", "threshold", "source", "type")):
                 findings.append(Finding(
                     "error", page_num, "benchmark",
@@ -217,6 +444,11 @@ def run_qa(briefs_path: Path, evidence_path: Path | None = None) -> list[Finding
 
         if density == "research-heavy" and not _nonempty(page.get("appendix_link")):
             findings.append(Finding("warning", page_num, "appendix_link", "Research-heavy core pages should link to backup where detail or methodology is material"))
+
+    if stage == "freeze" and any(isinstance(page, dict) and not _is_exempt(page) for page in pages):
+        if evidence_path is None or not evidence:
+            findings.append(Finding("error", None, "evidence_reference", "Freeze requires a non-empty evidence.json for analytical pages"))
+    findings.extend(_analysis_plan_qa(deck_meta, pages, evidence, evidence_path is not None, stage))
 
     mode = str(deck_meta.get("content_density_target", "research-heavy")).strip().lower().replace("_", "-")
     core_count = len(core_pages)
@@ -257,11 +489,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Validate consulting deck page briefs and content budgets")
     parser.add_argument("briefs", type=Path, help="Path to briefs.yaml")
     parser.add_argument("--facts", type=Path, default=None, help="Optional evidence.json for evidence-reference and deck-density checks")
+    parser.add_argument("--stage", choices=("research", "freeze"), default="research",
+                        help="Research permits draft title tasks; freeze enforces completion and analysis traceability")
     parser.add_argument("--json", action="store_true", help="Print findings as JSON")
     parser.add_argument("--fail-on-warning", action="store_true", help="Return a non-zero exit code for warnings as well as errors")
     args = parser.parse_args(argv)
 
-    findings = run_qa(args.briefs, args.facts)
+    findings = run_qa(args.briefs, args.facts, stage=args.stage)
     if args.json:
         print(json.dumps([asdict(item) for item in findings], ensure_ascii=False, indent=2))
     else:

@@ -4,6 +4,10 @@ Every slide must have a page brief before production. A page brief is not only a
 
 Use `references/content-density.md` as the default quality bar. Unless the user explicitly asks for a short executive brief, analytical decks should use research-heavy consulting mode.
 
+Start with the decision question, issue decomposition and falsifiable hypotheses in `references/problem-framing.md`, then draft a provisional storyline and page briefs. Keep them revisable through Evidence Research; do not freeze conclusions to make parallel page planning easier.
+
+The top-level `analysis_plan` lives inside private `briefs.yaml`, alongside `pages`. Hypothesis `page_ids` are the canonical mapping; individual pages need not repeat hypothesis IDs. Review problem coverage separately from page coverage. At freeze, every non-exempt core page must be mapped, and each hypothesis's supporting/counter evidence must appear among the `evidence_ids` of its linked briefs.
+
 ## Page brief template
 
 | Field | Description |
@@ -21,16 +25,19 @@ Use `references/content-density.md` as the default quality bar. Unless the user 
 | Primary exhibit | The chart, table or analytical visual that proves the title |
 | Insight annotations | Two to four implications to call out directly on the exhibit |
 | Decision implication | What this means for the audience's decision or next action |
+| Implementation check | Recommendation/roadmap blocker, capacity and release-condition assessment; requires manual review where applicable |
 | Data source | Source, retrieval date, calculation basis or explicit `team assumption` |
 | Caveat | Limitations, assumptions, counter-evidence or uncertainty |
 | Appendix link | Backup page containing methodology, detail or source table |
-| Density target | Executive, standard or research-heavy |
+| Density target | Executive, standard, research-heavy or the existing qualitative-exhibit alternative contract |
 | Minimum registered numbers | Optional page-specific override for final PPTX density QA |
 | Unresolved gaps | Missing evidence that must be researched, assumed visibly or removed |
 
 `Comparison basis` and `Benchmark` are deliberately separate. `Comparison basis` describes the method, such as peer comparison. `Benchmark` identifies the actual comparator and value, such as `peer median = 35%, derived from Peer A/B/C FY2025 filings`.
 
 ## Recommended YAML structure
+
+Fictional page-level excerpt for the `pages` list; the values and source labels below are illustrative, not verified facts. A complete private draft must also contain the applicable `analysis_plan` and registered evidence.
 
 ```yaml
 page: 5
@@ -60,7 +67,8 @@ comparison_basis:
 benchmark:
   type: peer_median
   entities: [Peer A, Peer B, Peer C]
-  value: 31.0%
+  value: 31.0
+  unit: "%"
   source: peer filings and team calculation
 analysis_method: variance_bridge
 primary_exhibit: margin bridge plus five-year peer benchmark
@@ -80,7 +88,7 @@ unresolved_gaps: []
 
 ## Action-title quantification workflow
 
-If the proposed action title has no number, range or threshold, create a dedicated `title_quantification` research task before production.
+If the proposed action title has no number, range or threshold, create a dedicated `title_quantification` research task during planning, unless it is a genuinely qualitative decision using the explicit justification path below.
 
 Example:
 
@@ -96,14 +104,28 @@ title_quantification:
   attempts: 0
 ```
 
-After three reasonable searches with no defensible result, the task may become:
+After at least three actual, reasonable searches with no defensible result, the task may become `justified_non_numeric`. This fictional completion example is a schema illustration, not a claim that searches were executed; replace it with the real query record:
 
 ```yaml
 title_quantification:
   status: justified_non_numeric
-  rationale: No comparable cycle-time disclosures were found; the page instead uses client interview evidence and explicitly limits the conclusion
+  rationale: No comparable cycle-time disclosures were found in the logged searches; registered qualitative evidence supports only a bounded non-numeric conclusion
+  attempts: 3
   search_log: research-log.md#page-5-title
 ```
+
+A genuinely qualitative decision may instead use:
+
+```yaml
+title_quantification:
+  status: justified_non_numeric
+  basis: qualitative_decision
+  rationale: The decision assigns an accountable release role rather than asserting a measurable performance improvement
+```
+
+At freeze, a non-numeric analytical title requires `status: justified_non_numeric`, a substantive `rationale`, and either actual `attempts >= 3` plus `search_log`, or `basis: qualitative_decision`. Do not invent searches for a qualitative governance decision. Neither path waives the page's ordinary or qualitative-exhibit evidence contract.
+
+Numeric titles need not supply `title_quantification`. If supplied, it must be completed: `resolved` with `metric`, `value` and `unit`, or a justified rationale through the applicable path above. A pending `research_task` never passes freeze, even when the current title already contains digits. The default research-stage check allows unfinished planning; it does not authorize baseline freeze.
 
 Do not insert an unsupported number merely to make the title look stronger.
 
@@ -135,14 +157,51 @@ A valid benchmark should identify the comparator, number and definition. Useful 
 
 When no external benchmark is available, use a clearly labeled internal threshold or scenario and explain the limitation.
 
+For analytical pages at freeze, `benchmark` must be a mapping with:
+
+- `entity` or `entities`, **or** a named `type` paired with an explicit `threshold`;
+- a numeric `value`, `values`, `range` or `threshold`;
+- `source` or benchmark `evidence_ids` referencing registered evidence.
+
+A type alone, such as `type: peer_median`, is insufficient. `comparison_basis: peer` describes a method, not a concrete benchmark. A named threshold must still be real or visibly labeled as an assumption; structural validation does not prove comparability or approval. For a qualitative exhibit, use its named reviewed universe and actual coverage as the comparator, not an invented magnitude or score. The alternative body-density contract remains governed by `references/content-density.md`.
+
+## Implementation check for recommendations
+
+Recommendation and roadmap page briefs may use an `implementation_check` mapping. The main agent/human must review it for applicable recommendations; the structural core QA does not decide whether implementation is feasible.
+
+| Field | Review question |
+|---|---|
+| `why_not_already` | What persistent constraint explains why this has not happened? |
+| `previous_attempts` | What was actually attempted, with what result? Mark unknown client history as unknown |
+| `blocker_evidence_ids` | Which registered evidence supports the blocker? If discovery is needed, record an explicitly unverified assumption instead of inventing evidence |
+| `capacity_gap` | Which skills, time, funding, authority or operational capacity are missing? |
+| `mitigation` | How does this recommendation remove or reduce the specific blocker, rather than repeat earlier advice? |
+| `accountable_owner` | Who owns removal of the blocker? Distinguish a proposed role from a confirmed assignment |
+| `release_condition` | What verified condition must hold before the recommendation or wave proceeds? |
+
+Fictional discovery-stage example:
+
+```yaml
+implementation_check:
+  why_not_already: "Unverified assumption: release permissions may prevent local queue changes"
+  previous_attempts: "Unknown; no client history supplied"
+  blocker_evidence_ids: []
+  capacity_gap: "Unverified; service-owner availability needs discovery"
+  mitigation: Validate permissions and capacity before scheduling the pilot
+  accountable_owner: "Proposed service-owner role; assignment unconfirmed"
+  release_condition: Hold rollout until authority and delivery capacity are verified
+```
+
+This supplements the existing roadmap's owners, deliverables, KPI gates, resources, dependencies and critical path, and the risk page's triggers and residual risk. It does not replace either. Never invent prior failed attempts or imply that an unverified blocker has been removed.
+
 ## Quality bar
 
 - No evidence, no page.
-- No quantification, no analytical page.
-- No comparison method and concrete benchmark, no analytical page.
+- No quantification or approved qualitative-exhibit contract, no analytical page.
+- No comparison method and concrete benchmark (or approved classification/coverage universe), no analytical page.
 - The exhibit must prove the action title, not merely decorate the page.
 - Core analytical pages normally require 4–8 evidence items; two is the minimum floor.
-- Research-heavy page bodies must normally expose at least 3 unique registered numeric facts.
+- Research-heavy page bodies must normally expose at least 3 unique registered numeric facts; the existing qualitative-exhibit substitute contract must be explicit when used.
 - A single statistic without history, peer, segment or scenario context is usually insufficient.
 - If the evidence is complex, retain the conclusion in the core deck and move methodology, source tables and sensitivities into a linked appendix page.
 - If a data point is illustrative, label it clearly and register it as an assumption.
@@ -167,18 +226,24 @@ For page 4, retrieve 2022–2026 public-cloud revenue or market-size estimates f
 
 A research task that returns only one isolated number is incomplete unless the source itself exposes no time series or comparables and the limitation is recorded.
 
+Link each task to `hypothesis_ids` and record `decision_impact`, priority with rationale, `reversal_condition`, `must_resolve_unknowns`, `research_budget`, `stop_reason` and `stop_rationale` as specified in `references/orchestration.md`. Budget exhaustion or unavailable data does not resolve a critical unknown. Keep actual queries and rejected sources in private `research-log.md`.
+
 ## Completion test
 
 A page brief is ready for production only when:
 
 1. the action title is supported by registered evidence;
-2. a non-numeric title has a completed quantification task or justified rationale;
+2. any supplied title task is complete, and a non-numeric title satisfies one of the explicit freeze paths above;
 3. the required data points are available or visibly marked as assumptions;
-4. `quantification` identifies the central metric, gap, range or decomposition;
-5. a comparison basis and concrete benchmark are defined;
+4. `quantification` identifies the central metric, gap, range or decomposition, or the approved qualitative-exhibit contract is explicit;
+5. a comparison basis and concrete benchmark are defined, or the qualitative exhibit has its defined classification/coverage universe;
 6. the page has two to four planned insight annotations;
 7. the decision implication is explicit;
 8. detailed backup has an appendix destination where needed;
-9. unresolved gaps are empty or approved as visible assumptions.
+9. retained unresolved noncritical hypotheses have a bounded disposition and uncertainty owner; critical unknowns have resolved or the recommendation has changed;
+10. the applicable `analysis_plan` and page/evidence mappings pass `qa_briefs.py --stage freeze` with facts supplied;
+11. applicable recommendations have a manually reviewed implementation check, including how persistent blockers will be removed.
 
 Covers, section dividers and explicitly requested conceptual-framework pages are exempt from numeric minimums, but not from storyline relevance. Explicit framework pages should remain within the deck-level limit defined in `references/content-density.md`.
+
+After freeze and rendering, use the actual pages and appendix links for Q&A preparation and private `delivery_readiness` review. A complete page brief or structural QA pass is not proof that stakeholders have reviewed or accepted the recommendation.

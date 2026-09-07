@@ -1,8 +1,31 @@
 # Deck archetypes
 
-Select the closest archetype, then tailor the storyline to the decision. Do not treat the page list as a template that must be filled mechanically. Use `references/content-density.md` to set the analytical depth and appendix plan.
+First frame the decision, issues and falsifiable hypotheses using `references/problem-framing.md`. Select the closest archetype, then tailor a provisional storyline to the decision. Do not treat the page list as a template that must be filled mechanically. Use `references/content-density.md` to set the analytical depth and appendix plan.
 
 Unless the user explicitly requests a brief, use research-heavy consulting mode: each core analytical page should normally contain 4–8 registered evidence items, a meaningful comparison and linked appendix backup where needed.
+
+## Decision-first use of archetypes
+
+Archetypes organize communication, not the issue tree. Review problem coverage separately from page coverage; neither a fixed branch count nor filling every suggested page proves MECE. Keep conclusions revisable until Evidence Research and the freeze gate.
+
+Use these prompts to adapt the archetype, not as an additional mandatory branch list:
+
+| Archetype | Example framing question |
+|---|---|
+| Strategy | Which explanation of the performance gap would change the strategic choice? |
+| IT / cloud transformation | Which workload, service or delivery constraint could invalidate the migration sequence? |
+| AI transformation | Which value-capture, quality or adoption assumption must hold before scaling? |
+| Sales proposal | Which client requirement or blocker could make the proposed scope inappropriate? |
+| Investment | What operating or valuation evidence would invalidate the thesis? |
+| Vendor / option evaluation | Which requirement, dependency or switching cost could reverse the ranking? |
+| Executive decision meeting | Which unresolved uncertainty can change the choice being requested? |
+| Workshop | Which decisions are reachable now, and which require evidence rather than agreement in the room? |
+
+Maintain the private `analysis_plan` and its hypothesis-to-page/evidence links. Retain refuted hypotheses in rejected-option, risk or appendix analysis. Do not treat correlation as a tested root cause.
+
+For applicable recommendations and roadmaps, manually review `implementation_check`: why the change has not happened, what is actually known about previous attempts, the capacity gap and how this recommendation removes the blocker. Unknown client history and proposed owners must remain clearly unconfirmed.
+
+After freeze and rendering, prepare likely objections and Q&A with linked evidence and appendix backup in private `delivery_readiness` records. Do not infer sponsor agreement or communication from a completed deck. The main agent/human judges analytical coverage, sufficiency and readiness; structural QA cannot certify them.
 
 ## Strategy consulting
 
@@ -10,7 +33,7 @@ Unless the user explicitly requests a brief, use research-heavy consulting mode:
 2. **Context and market change** — historical trend, market size/growth, structural drivers, segment or geography split and alternative forecast.
 3. **Core problem / opportunity** — quantify the gap, identify affected value pools and show why the issue matters now.
 4. **Internal diagnosis** — decompose performance by product, customer, channel, process or geography; compare with history and peers.
-5. **Root causes** — driver tree, variance bridge or process analysis separating symptoms from causal factors.
+5. **Root causes** — driver tree, variance bridge or process analysis separating symptoms from tested causal factors; identify where evidence supports only association.
 6. **Strategic options** — feasible choices, economics, capabilities required, risks and switching costs.
 7. **Recommended strategy** — choice, rationale, rejected alternatives, conditions for success and no-regret moves.
 8. **Financial / operating impact** — base, upside and downside cases with assumptions and sensitivity.

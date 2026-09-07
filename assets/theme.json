@@ -9,7 +9,40 @@
     "secondary_text": "#595959",
     "light_text": "#A6A6A6",
     "line": "#D9D9D9",
-    "fill": "#F2F2F2"
+    "fill": "#F2F2F2",
+    "background": "#FFFFFF"
+  },
+  "font_sizes_pt": {
+    "action_title": 19,
+    "body": 11,
+    "body_small": 10.5,
+    "conclusion": 12,
+    "capsule": 10,
+    "table": 9,
+    "chart_label": 9,
+    "source": 8,
+    "page_number": 9
+  },
+  "spacing_cm": {
+    "column": 0.6,
+    "block": 0.4,
+    "section": 0.25,
+    "text_padding": 0.1,
+    "node_padding": 0.12,
+    "node_gap": 0.2,
+    "title_kicker": 0.2,
+    "footer_gap": 0.35,
+    "tracker_gap": 0.6
+  },
+  "layout_cm": {
+    "title_height": 1.3,
+    "title_height_two_line": 1.85,
+    "kicker_y": 2.35,
+    "kicker_height": 0.6,
+    "content_top_no_kicker": 2.6,
+    "footer_height": 0.55,
+    "page_number_width": 1.0,
+    "tracker_width": 5.4
   },
   "map": {
     "background": "#FFFFFF",

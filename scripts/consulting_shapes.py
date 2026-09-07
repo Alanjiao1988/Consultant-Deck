@@ -1,24 +1,36 @@
 """PowerPoint-native consulting shapes for python-pptx."""
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from pptx.dml.color import RGBColor
 from pptx.enum.dml import MSO_LINE_DASH_STYLE
 from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
-from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE, PP_ALIGN
 from pptx.oxml.ns import qn
+from pptx.oxml.xmlchemy import OxmlElement
+from pptx.text.text import Font
 from pptx.util import Cm, Pt
 
-PRIMARY = "1F3864"
-ACCENT = "C00000"
-GRAY_TEXT = "333333"
-GRAY_2 = "595959"
-GRAY_3 = "A6A6A6"
-GRAY_LINE = "D9D9D9"
-GRAY_FILL = "F2F2F2"
-FONT_LATIN = "Arial"
-FONT_EA = "Microsoft YaHei"
+from .design_tokens import (
+    PRIMARY, ACCENT, GRAY_TEXT, GRAY_2, GRAY_3, GRAY_LINE, GRAY_FILL, WHITE,
+    FONT_LATIN, FONT_EAST_ASIAN, font_size, spacing,
+)
+from .text_metrics import text_height_cm
+
+# Public compatibility exports retain their names and values.
+FONT_EA = FONT_EAST_ASIAN
+
+
+def _set_font_families(font):
+    font.name = FONT_LATIN
+    rPr = font._element
+    ea = rPr.find(qn("a:ea"))
+    if ea is None:
+        ea = rPr.makeelement(qn("a:ea"), {})
+        rPr.append(ea)
+    ea.set("typeface", FONT_EA)
 
 
 def set_font(run, size_pt=11, bold=False, color=GRAY_TEXT, italic=False):
@@ -26,13 +38,32 @@ def set_font(run, size_pt=11, bold=False, color=GRAY_TEXT, italic=False):
     run.font.bold = bold
     run.font.italic = italic
     run.font.color.rgb = RGBColor.from_string(color)
-    run.font.name = FONT_LATIN
-    rPr = run._r.get_or_add_rPr()
-    ea = rPr.find(qn("a:ea"))
-    if ea is None:
-        ea = rPr.makeelement(qn("a:ea"), {})
-        rPr.append(ea)
-    ea.set("typeface", FONT_EA)
+    _set_font_families(run.font)
+
+
+def _format_chart_text(chart):
+    """Materialize local text defaults without changing data or display flags."""
+    fonts = [chart.font, chart.category_axis.tick_labels.font, chart.value_axis.tick_labels.font]
+    if chart.has_legend:
+        fonts.append(chart.legend.font)
+    for plot in chart.plots:
+        if plot.has_data_labels:
+            fonts.append(plot.data_labels.font)
+    for series in chart.series:
+        if series._element.find(qn("c:dLbls")) is not None:
+            fonts.append(series.data_labels.font)
+
+    def apply(font):
+        font.size = Pt(font_size("chart_label"))
+        font.color.rgb = RGBColor.from_string(GRAY_TEXT)
+        _set_font_families(font)
+
+    for font in fonts:
+        apply(font)
+    # Include rich text and paragraph endings too: Office must not reintroduce
+    # theme fonts or the generated chart's original 18 pt default.
+    for properties in chart._chartSpace.xpath(".//a:defRPr | .//a:rPr | .//a:endParaRPr"):
+        apply(Font(properties))
 
 
 def add_textbox(slide, text, x, y, w, h, size=11, bold=False, color=GRAY_TEXT,
@@ -80,13 +111,52 @@ def _format_number(value: Any, fmt: str | None = None) -> str:
     return f"{value:,.0f}"
 
 
+def _finite_number(value, name):
+    try:
+        valid = isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+    except OverflowError:
+        valid = False
+    if not valid:
+        raise ValueError(f"{name} must be a finite number")
+
+
+def _validate_region(x, y, w, h, helper):
+    for name, value in (("x", x), ("y", y), ("width", w), ("height", h)):
+        _finite_number(value, f"{helper} {name}")
+    if w <= 0 or h <= 0:
+        raise ValueError(f"{helper} width and height must be positive")
+
+
 def harvey_ball(slide, x, y, fill_pct, diameter=0.55):
+    """Draw a clockwise native sector from twelve o'clock; return the base oval."""
+    _finite_number(fill_pct, "fill_pct")
+    if not 0 <= fill_pct <= 100:
+        raise ValueError("fill_pct must be between 0 and 100")
+    _validate_region(x, y, diameter, diameter, "harvey_ball diameter")
     d = Cm(diameter)
     ring = slide.shapes.add_shape(MSO_SHAPE.OVAL, Cm(x), Cm(y), d, d)
-    _solid(ring, "FFFFFF")
+    _solid(ring, WHITE)
     _line(ring, PRIMARY, 1.0)
-    if fill_pct >= 100:
+    ring._element.spPr.append(OxmlElement("a:effectLst"))
+    if fill_pct == 100:
         _solid(ring, PRIMARY)
+    elif fill_pct > 0:
+        sector = slide.shapes.add_shape(MSO_SHAPE.PIE, Cm(x), Cm(y), d, d)
+        # DrawingML angles use 60000 units/degree; python-pptx adjustments
+        # normalize raw guide values by 100000 (including these angle guides).
+        start_angle = 270 * 60000
+        end_angle = round(((270 + fill_pct * 360 / 100) % 360) * 60000)
+        sector.adjustments[0] = start_angle / 100000
+        sector.adjustments[1] = end_angle / 100000
+        _solid(sector, PRIMARY)
+        _line(sector, None)
+        sector._element.spPr.append(OxmlElement("a:effectLst"))
+        # Restore a uniform circumference above the sector without radial lines
+        # or theme shadows changing the perceived fraction.
+        outline = slide.shapes.add_shape(MSO_SHAPE.OVAL, Cm(x), Cm(y), d, d)
+        outline.fill.background()
+        _line(outline, PRIMARY, 1.0)
+        outline._element.spPr.append(OxmlElement("a:effectLst"))
     return ring
 
 
@@ -126,6 +196,13 @@ def matrix_2x2_with_insights(slide, x, y, size_cm, x_label, y_label, points=None
 
 
 def waterfall(slide, items, x, y, w, h, unit=""):
+    """Draw reconciled bars and all their labels inside the supplied region."""
+    _validate_region(x, y, w, h, "waterfall")
+    items = list(items)
+    if not items:
+        raise ValueError("waterfall items are required")
+    for _, value, _ in items:
+        _finite_number(value, "waterfall value")
     starts = [v for _, v, k in items if k == "start"]
     ends = [v for _, v, k in items if k == "end"]
     deltas = [v for _, v, k in items if k == "delta"]
@@ -140,17 +217,39 @@ def waterfall(slide, items, x, y, w, h, unit=""):
         else:
             vals += [run, run + v]
             run += v
+    for value in vals:
+        _finite_number(value, "waterfall running total")
     vmin, vmax = min(vals + [0]), max(vals + [0])
     span = vmax - vmin or 1
-    bar_w = w / (len(items) * 1.5)
-    gap = bar_w * 0.5
-    zero_y = y + h - 0.5 - (0 - vmin) * ((h - 1.2) / span)
-    scale = (h - 1.2) / span
+    _finite_number(span, "waterfall value span")
+
+    size = font_size("chart_label")
+    padding = spacing("text_padding")
+    slot_w = w / len(items)
+    label_w = slot_w - 2 * padding
+    if label_w <= 0:
+        raise ValueError("waterfall width leaves no room for labels; enlarge the region or split the exhibit")
+    labels = [str(label) for label, _, _ in items]
+    value_labels = [f"{value:+g}{unit}" if kind == "delta" else f"{value:g}{unit}"
+                    for _, value, kind in items]
+    value_h = max(text_height_cm(label, label_w, size) for label in value_labels)
+    category_h = max(text_height_cm(label, label_w, size) for label in labels)
+    category_y = y + h - category_h
+    plot_top = y + value_h + padding
+    plot_bottom = category_y - padding
+    if plot_bottom <= plot_top:
+        required_h = value_h + category_h + 2 * padding
+        raise ValueError(f"waterfall height must exceed {required_h:.2f} cm for labels plus a plot; "
+                         "enlarge the region or split the exhibit")
+    bar_w = slot_w / 1.5
+    scale = (plot_bottom - plot_top) / span
+    zero_y = plot_bottom - (0 - vmin) * scale
     run = 0
     for i, (label, value, kind) in enumerate(items):
-        bx = x + i * (bar_w + gap)
+        label_x = x + i * slot_w + padding
+        bx = x + i * slot_w + (slot_w - bar_w) / 2
         if kind in ("start", "end"):
-            top = zero_y - value * scale
+            top = min(zero_y, zero_y - value * scale)
             height = abs(value) * scale
             run = value
             fill = GRAY_2
@@ -164,8 +263,15 @@ def waterfall(slide, items, x, y, w, h, unit=""):
         bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Cm(bx), Cm(top), Cm(bar_w), Cm(height))
         _solid(bar, fill)
         _line(bar, None)
-        add_textbox(slide, f"{value:+g}{unit}" if kind == "delta" else f"{value:g}{unit}", bx - 0.2, top - 0.55, bar_w + 0.4, 0.5, 9, True, align=PP_ALIGN.CENTER)
-        add_textbox(slide, label, bx - 0.3, y + h - 0.4, bar_w + 0.6, 0.8, 8.5, align=PP_ALIGN.CENTER)
+        value_box = add_textbox(slide, value_labels[i], label_x, top - padding - value_h,
+                                label_w, value_h, size, True, align=PP_ALIGN.CENTER)
+        category_box = add_textbox(slide, labels[i], label_x, category_y, label_w, category_h,
+                                   size, align=PP_ALIGN.CENTER)
+        for box in (value_box, category_box):
+            box.text_frame.auto_size = MSO_AUTO_SIZE.NONE
+            paragraph = box.text_frame.paragraphs[0]
+            paragraph.space_before = paragraph.space_after = Pt(0)
+            paragraph.line_spacing = Cm(text_height_cm("", label_w, size))
 
 
 def native_chart(slide, chart_type, categories, series, x, y, w, h, show_legend=None, show_values=True,
@@ -179,12 +285,22 @@ def native_chart(slide, chart_type, categories, series, x, y, w, h, show_legend=
     if chart_type == "combo":
         if not secondary_series:
             raise ValueError("combo requires secondary_series")
-        return combo_chart(
+        frames = combo_chart(
             slide, categories, series, secondary_series, x, y, w, h,
             primary_value_format=value_format,
             secondary_value_format=secondary_value_format,
             show_legend=True if show_legend is None else show_legend,
         )
+        # Keep the wrapper's existing switches effective on both native plots;
+        # the overlay's axes remain hidden as in the direct combo helper.
+        primary_chart = frames[0].chart
+        primary_chart.category_axis.visible = bool(show_axis)
+        primary_chart.value_axis.visible = bool(show_axis)
+        primary_chart.value_axis.has_major_gridlines = bool(show_gridlines)
+        for frame in frames:
+            for series_obj in frame.chart.series:
+                series_obj.data_labels.show_value = bool(show_values)
+        return frames
 
     from pptx.chart.data import CategoryChartData
     from pptx.enum.chart import XL_CHART_TYPE, XL_LEGEND_POSITION
@@ -225,8 +341,6 @@ def native_chart(slide, chart_type, categories, series, x, y, w, h, show_legend=
             s.format.line.fill.background()
         if show_values:
             s.data_labels.show_value = True
-            s.data_labels.font.size = Pt(9)
-            s.data_labels.font.name = FONT_LATIN
             if value_format:
                 s.data_labels.number_format = value_format
 
@@ -234,35 +348,81 @@ def native_chart(slide, chart_type, categories, series, x, y, w, h, show_legend=
     if chart.has_legend:
         chart.legend.position = XL_LEGEND_POSITION.BOTTOM
         chart.legend.include_in_layout = False
-        chart.legend.font.size = Pt(9)
-    try:
-        chart.category_axis.visible = bool(show_axis)
-        chart.value_axis.visible = bool(show_axis)
-        chart.value_axis.has_major_gridlines = bool(show_gridlines)
-        if value_format:
-            chart.value_axis.tick_labels.number_format = value_format
-    except Exception:
-        pass
+    chart.category_axis.visible = bool(show_axis)
+    chart.value_axis.visible = bool(show_axis)
+    chart.value_axis.has_major_gridlines = bool(show_gridlines)
+    if value_format:
+        chart.value_axis.tick_labels.number_format = value_format
+    _format_chart_text(chart)
     return frame
+
+
+def _align_combo_plot(chart, plot_bounds):
+    chart.has_title = False
+    chart_element = chart._chartSpace.chart
+    deleted = chart_element.find(qn("c:autoTitleDeleted"))
+    if deleted is None:
+        deleted = OxmlElement("c:autoTitleDeleted")
+        chart_element.insert(0, deleted)
+    deleted.set("val", "1")
+    plot_area = chart_element.plotArea
+    layout_element = plot_area.find(qn("c:layout"))
+    if layout_element is None:
+        layout_element = OxmlElement("c:layout")
+        plot_area.insert(0, layout_element)
+    layout_element.clear()
+    manual = OxmlElement("c:manualLayout")
+    layout_element.append(manual)
+    # x/y are absolute edges of the chart budget, not offsets from Office's
+    # automatic placement. Both native plots still use the same inner bounds.
+    for name, value in (("layoutTarget", "inner"), ("xMode", "edge"), ("yMode", "edge"),
+                        ("wMode", "factor"), ("hMode", "factor")):
+        child = OxmlElement(f"c:{name}")
+        child.set("val", value)
+        manual.append(child)
+    for name, value in zip(("x", "y", "w", "h"), plot_bounds):
+        child = OxmlElement(f"c:{name}")
+        child.set("val", f"{value:.12g}")
+        manual.append(child)
+    axis = chart.value_axis._element
+    between = axis.find(qn("c:crossBetween"))
+    if between is None:
+        between = OxmlElement("c:crossBetween")
+        anchors = [child for child in axis if child.tag in {qn("c:crossAx"), qn("c:crosses"), qn("c:crossesAt")}]
+        axis.insert(axis.index(anchors[-1]) + 1 if anchors else len(axis), between)
+    between.set("val", "between")
+    for plot in chart.plots:
+        plot.vary_by_categories = False
 
 
 def combo_chart(slide, categories, column_series, line_series, x, y, w, h,
                 primary_value_format=None, secondary_value_format=None, show_legend=True):
-    """Create an editable column + line combination using aligned native charts.
+    """Overlay editable charts with identical inner plots and category spacing.
 
-    python-pptx does not expose a stable public API for mixed-plot charts. This
-    helper overlays a transparent line chart on a column chart. It avoids
-    brittle XML surgery while keeping both plots editable in PowerPoint.
+    Shared outer frames alone do not align Office's independently calculated
+    plot areas. Explicit inner layouts and between-category axes keep each line
+    point centered on its corresponding column without changing either dataset.
     """
     from pptx.chart.data import CategoryChartData
     from pptx.enum.chart import XL_CHART_TYPE, XL_LEGEND_POSITION
-    from pptx.oxml.xmlchemy import OxmlElement
 
+    _validate_region(x, y, w, h, "combo_chart")
     if not categories or not column_series or not line_series:
         raise ValueError("categories, column_series and line_series are required")
     for name, values in list(column_series) + list(line_series):
         if len(values) != len(categories):
             raise ValueError(f"series length mismatch: {name}")
+
+    plot_width = 0.76
+    size = font_size("chart_label")
+    category_h = max(text_height_cm(str(category), w * plot_width / len(categories), size) for category in categories)
+    legend_h = text_height_cm("  ".join(str(name) for name, _ in column_series), w * plot_width, size) if show_legend else 0
+    top_space = text_height_cm("", w, size) + spacing("node_gap")
+    bottom_space = category_h + legend_h + spacing("section") + spacing("node_gap")
+    plot_h = h - top_space - bottom_space
+    if plot_h <= 0:
+        raise ValueError("combo_chart has insufficient height for category labels, legend and plot; enlarge the region")
+    plot_bounds = (0.12, top_space / h, plot_width, plot_h / h)
 
     col_data = CategoryChartData()
     col_data.categories = categories
@@ -279,17 +439,31 @@ def combo_chart(slide, categories, column_series, line_series, x, y, w, h,
         )
         series_obj.format.line.fill.background()
         series_obj.data_labels.show_value = True
-        series_obj.data_labels.font.size = Pt(8.5)
         if primary_value_format:
             series_obj.data_labels.number_format = primary_value_format
     col_chart.has_legend = bool(show_legend)
     if col_chart.has_legend:
         col_chart.legend.position = XL_LEGEND_POSITION.BOTTOM
         col_chart.legend.include_in_layout = False
-        col_chart.legend.font.size = Pt(8.5)
+        # Reserve a real legend row below the category labels rather than
+        # allowing Office's automatic legend position to overlap that row.
+        legend_layout = col_chart.legend._element.get_or_add_layout()
+        legend_layout.clear()
+        manual = OxmlElement("c:manualLayout")
+        legend_layout.append(manual)
+        for name, value in (
+            ("xMode", "edge"), ("yMode", "edge"), ("wMode", "factor"), ("hMode", "factor"),
+            ("x", plot_bounds[0]), ("y", (h - legend_h - spacing("text_padding")) / h),
+            ("w", plot_width), ("h", legend_h / h),
+        ):
+            child = OxmlElement(f"c:{name}")
+            child.set("val", str(value))
+            manual.append(child)
     col_chart.value_axis.has_major_gridlines = True
     if primary_value_format:
         col_chart.value_axis.tick_labels.number_format = primary_value_format
+    _align_combo_plot(col_chart, plot_bounds)
+    _format_chart_text(col_chart)
 
     line_data = CategoryChartData()
     line_data.categories = categories
@@ -303,10 +477,29 @@ def combo_chart(slide, categories, column_series, line_series, x, y, w, h,
         color = ACCENT if i == 0 else GRAY_2
         series_obj.format.line.color.rgb = RGBColor.from_string(color)
         series_obj.format.line.width = Pt(2)
+        series_obj.marker.format.fill.solid()
+        series_obj.marker.format.fill.fore_color.rgb = RGBColor.from_string(color)
+        series_obj.marker.format.line.color.rgb = RGBColor.from_string(color)
         series_obj.data_labels.show_value = True
-        series_obj.data_labels.font.size = Pt(8.5)
         if secondary_value_format:
             series_obj.data_labels.number_format = secondary_value_format
+        # A percentage can lie over a dark column or white background. Keep
+        # native point-attached labels, using an opaque, borderless white fill
+        # so the shared dark text remains readable in either case.
+        labels = series_obj.data_labels._element
+        label_fill = OxmlElement("c:spPr")
+        solid_fill = OxmlElement("a:solidFill")
+        rgb = OxmlElement("a:srgbClr")
+        rgb.set("val", WHITE)
+        solid_fill.append(rgb)
+        label_fill.append(solid_fill)
+        line = OxmlElement("a:ln")
+        line.append(OxmlElement("a:noFill"))
+        label_fill.append(line)
+        label_fill.append(OxmlElement("a:effectLst"))
+        predecessors = {qn("c:dLbl"), qn("c:delete"), qn("c:numFmt")}
+        insertion = next((index for index, child in enumerate(labels) if child.tag not in predecessors), len(labels))
+        labels.insert(insertion, label_fill)
     line_chart.has_legend = False
     line_chart.category_axis.visible = False
     line_chart.value_axis.visible = False
@@ -322,6 +515,8 @@ def combo_chart(slide, categories, column_series, line_series, x, y, w, h,
                 sp_pr.remove(child)
         sp_pr.insert(0, OxmlElement("a:noFill"))
 
+    _align_combo_plot(line_chart, plot_bounds)
+    _format_chart_text(line_chart)
     return col_frame, line_frame
 
 
@@ -336,32 +531,42 @@ def cagr_annotation(slide, start_value, end_value, periods, x1, y1, x2, y2,
     )
     connector.line.color.rgb = RGBColor.from_string(PRIMARY)
     connector.line.width = Pt(1.5)
-    mid_x = (x1 + x2) / 2 - 1.2
+    label_w = 2.8
+    mid_x = (x1 + x2) / 2 - label_w / 2
     mid_y = (y1 + y2) / 2 - 0.45
-    add_textbox(slide, f"{label_prefix} {cagr:.1%}", mid_x, mid_y, 2.8, 0.45,
-                size, True, PRIMARY, PP_ALIGN.CENTER)
+    label = add_textbox(slide, f"{label_prefix} {cagr:.1%}", mid_x, mid_y, label_w, 0.45,
+                        size, True, PRIMARY, PP_ALIGN.CENTER)
+    # Center against the actual EMU bounds, including cm-to-EMU rounding.
+    label.left = connector.left + (connector.width - label.width) // 2
     return cagr
 
 
 def dense_table(slide, headers, rows, x, y, w, h, column_widths=None,
                 number_formats=None, numeric_columns=None, highlight_rows=None,
                 highlight_columns=None, total_rows=None, delta_columns=None,
-                font_size=9.0):
+                font_size=9.0, vertical_anchor=None):
     """Render a dense, editable consulting data table.
 
     `number_formats` maps column index to a Python format specifier, for example
     `{1: ",.1f", 2: ".1%"}`. `delta_columns` colour positive values in primary
-    blue and negative values in accent red.
+    blue and negative values in accent red. `vertical_anchor` optionally aligns
+    all cell text blocks; omission preserves the existing table-style behavior.
     """
     if not headers:
         raise ValueError("headers are required")
     if any(len(row) != len(headers) for row in rows):
         raise ValueError("every row must match header length")
+    if isinstance(vertical_anchor, bool) or (vertical_anchor is not None and vertical_anchor not in (MSO_ANCHOR.TOP, MSO_ANCHOR.MIDDLE, MSO_ANCHOR.BOTTOM)):
+        raise ValueError("vertical_anchor must be TOP, MIDDLE or BOTTOM")
 
     row_count = len(rows) + 1
     col_count = len(headers)
     frame = slide.shapes.add_table(row_count, col_count, Cm(x), Cm(y), Cm(w), Cm(h))
     table = frame.table
+    if vertical_anchor is not None:
+        for row in table.rows:
+            for cell in row.cells:
+                cell.vertical_anchor = vertical_anchor
 
     if column_widths:
         if len(column_widths) != col_count:
@@ -433,6 +638,7 @@ def benchmark_bar(slide, entities, values, highlight=None, x=1.4, y=3.0, w=14.0,
         raise ValueError("entities and values must be non-empty and equal length")
     if not all(isinstance(value, (int, float)) for value in values):
         raise ValueError("values must be numeric")
+    size = font_size("chart_label")
 
     max_value = max(max(values), benchmark_value if benchmark_value is not None else max(values), 0)
     min_value = min(min(values), 0)
@@ -450,7 +656,7 @@ def benchmark_bar(slide, entities, values, highlight=None, x=1.4, y=3.0, w=14.0,
         line.line.width = Pt(1)
         line.line.dash_style = MSO_LINE_DASH_STYLE.DASH
         add_textbox(slide, f"{benchmark_label}: {_format_number(benchmark_value, value_format)}{unit}",
-                    max(x, bx - 2.6), y - 0.55, 5.2, 0.45, 8.5, True, ACCENT, PP_ALIGN.CENTER)
+                    max(x, bx - 2.6), y - 0.55, 5.2, 0.45, size, True, ACCENT, PP_ALIGN.CENTER)
 
     highlight_index = highlight if isinstance(highlight, int) else None
     if isinstance(highlight, str) and highlight in entities:
@@ -459,9 +665,9 @@ def benchmark_bar(slide, entities, values, highlight=None, x=1.4, y=3.0, w=14.0,
     for idx, (entity, value) in enumerate(zip(entities, values)):
         top = y + idx * row_h + row_h * 0.18
         bar_h = row_h * 0.54
-        add_textbox(slide, entity, x, top - 0.02, label_w - 0.2, bar_h, 9.0,
-                    idx == highlight_index, PRIMARY if idx == highlight_index else GRAY_TEXT,
-                    PP_ALIGN.RIGHT, MSO_ANCHOR.MIDDLE)
+        entity_box = add_textbox(slide, entity, x, top, label_w - 0.2, bar_h, size,
+                                 idx == highlight_index, PRIMARY if idx == highlight_index else GRAY_TEXT,
+                                 PP_ALIGN.RIGHT, MSO_ANCHOR.MIDDLE)
         value_x = plot_x + ((min(value, 0) - min_value) / span) * plot_w
         value_w = abs(value) / span * plot_w
         if value_w < 0.08:
@@ -472,10 +678,14 @@ def benchmark_bar(slide, entities, values, highlight=None, x=1.4, y=3.0, w=14.0,
         _solid(bar, PRIMARY if idx == highlight_index else GRAY_3)
         _line(bar, None)
         label_x = value_x + value_w + 0.12 if value >= 0 else value_x - 1.5
-        add_textbox(slide, f"{_format_number(value, value_format)}{unit}",
-                    label_x, top - 0.02, 1.5, bar_h, 8.8, True,
-                    PRIMARY if idx == highlight_index else GRAY_2,
-                    PP_ALIGN.LEFT if value >= 0 else PP_ALIGN.RIGHT, MSO_ANCHOR.MIDDLE)
+        value_box = add_textbox(slide, f"{_format_number(value, value_format)}{unit}",
+                                label_x, top, 1.5, bar_h, size, True,
+                                PRIMARY if idx == highlight_index else GRAY_2,
+                                PP_ALIGN.LEFT if value >= 0 else PP_ALIGN.RIGHT, MSO_ANCHOR.MIDDLE)
+        for box in (entity_box, value_box):
+            box.text_frame.auto_size = MSO_AUTO_SIZE.NONE
+            paragraph = box.text_frame.paragraphs[0]
+            paragraph.space_before = paragraph.space_after = Pt(0)
 
     return {"zero_x": zero_x, "benchmark_value": benchmark_value}
 
@@ -487,7 +697,11 @@ def driver_tree(slide, root, branches=None, x=1.4, y=3.0, w=20.0, h=9.0,
     Node schema: `{"label": str, "value": number|str, "prefix": str,
     "unit": str, "children": [node, ...]}`. `branches` is accepted for
     convenience and attached to `root` when root has no `children`.
+    The complete tree must fit the region and each fixed-size node. Capacity
+    errors precede all shape mutations; callers choose larger geometry or split.
     """
+    _validate_region(x, y, w, h, "driver_tree")
+    _validate_region(x, y, node_w, node_h, "driver_tree node")
     if not isinstance(root, dict):
         raise ValueError("root must be a mapping")
     root = dict(root)
@@ -498,6 +712,8 @@ def driver_tree(slide, root, branches=None, x=1.4, y=3.0, w=20.0, h=9.0,
     leaves = []
 
     def walk(node, depth, parent=None):
+        if not isinstance(node, dict):
+            raise ValueError("driver_tree nodes must be mappings")
         item = {"node": node, "depth": depth, "parent": parent, "children": []}
         nodes.append(item)
         children = node.get("children") or []
@@ -510,8 +726,37 @@ def driver_tree(slide, root, branches=None, x=1.4, y=3.0, w=20.0, h=9.0,
 
     root_item = walk(root, 0)
     max_depth = max(item["depth"] for item in nodes)
-    if max_depth == 0:
-        max_depth = 1
+    required_w = (max_depth + 1) * node_w + max_depth * spacing("node_gap")
+    required_h = len(leaves) * node_h
+    if Cm(w) < Cm(required_w):
+        raise ValueError(f"driver_tree width needs at least {required_w:.2f} cm for {max_depth + 1} levels; "
+                         "enlarge the region, choose fitting node_w, or split the tree")
+    if Cm(h) < Cm(required_h):
+        raise ValueError(f"driver_tree height needs at least {required_h:.2f} cm for {len(leaves)} leaves; "
+                         "enlarge the region or split the tree")
+
+    padding = spacing("node_padding")
+    usable_w = node_w - 2 * padding
+    if usable_w <= 0:
+        raise ValueError("driver_tree node_w leaves no text width after node_padding")
+    size = font_size("chart_label")
+    node_texts = []
+    for item in nodes:
+        node = item["node"]
+        label_text = str(node.get("label", ""))
+        value = node.get("value")
+        value_text = None if value is None else (
+            f"{node.get('prefix', '')}{_format_number(value, node.get('format'))}{node.get('unit', '')}"
+        )
+        text_h = text_height_cm(label_text, usable_w, size)
+        if value_text is not None:
+            text_h += text_height_cm(value_text, usable_w, size)
+        required_node_h = text_h + 2 * padding
+        if Cm(required_node_h) > Cm(node_h) + 1:
+            raise ValueError(f"driver_tree node_h needs at least {required_node_h:.2f} cm for {label_text!r}; "
+                             "increase node_w/node_h and the region, or split the tree")
+        node_texts.append((label_text, value_text))
+
     leaf_gap = h / max(len(leaves), 1)
     for idx, leaf in enumerate(leaves):
         leaf["y"] = y + idx * leaf_gap + (leaf_gap - node_h) / 2
@@ -524,7 +769,7 @@ def driver_tree(slide, root, branches=None, x=1.4, y=3.0, w=20.0, h=9.0,
         return item["y"]
 
     set_internal_y(root_item)
-    depth_gap = (w - node_w) / max_depth
+    depth_gap = (w - node_w) / max_depth if max_depth else 0
 
     for item in nodes:
         item["x"] = x + item["depth"] * depth_gap
@@ -541,34 +786,34 @@ def driver_tree(slide, root, branches=None, x=1.4, y=3.0, w=20.0, h=9.0,
         connector.line.color.rgb = RGBColor.from_string(GRAY_3)
         connector.line.width = Pt(1)
 
-    for item in nodes:
-        node = item["node"]
+    for item, (label_text, value_text) in zip(nodes, node_texts):
         shape = slide.shapes.add_shape(
             MSO_SHAPE.ROUNDED_RECTANGLE,
             Cm(item["x"]), Cm(item["y"]), Cm(node_w), Cm(node_h)
         )
         is_root = item["depth"] == 0
-        _solid(shape, PRIMARY if is_root else ("D6DEEC" if item["children"] else "FFFFFF"))
+        _solid(shape, PRIMARY if is_root else ("D6DEEC" if item["children"] else WHITE))
         _line(shape, PRIMARY if not is_root else None, 0.8)
         tf = shape.text_frame
         tf.clear()
         tf.word_wrap = True
+        tf.auto_size = MSO_AUTO_SIZE.NONE
+        tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = Cm(padding)
         tf.vertical_anchor = MSO_ANCHOR.MIDDLE
         p = tf.paragraphs[0]
         p.alignment = PP_ALIGN.CENTER
         label_run = p.add_run()
-        label_run.text = str(node.get("label", ""))
-        set_font(label_run, 8.8, True, "FFFFFF" if is_root else GRAY_TEXT)
-        value = node.get("value")
-        if value is not None:
+        label_run.text = label_text
+        set_font(label_run, size, True, WHITE if is_root else GRAY_TEXT)
+        if value_text is not None:
             p2 = tf.add_paragraph()
             p2.alignment = PP_ALIGN.CENTER
             value_run = p2.add_run()
-            value_text = _format_number(value, node.get("format"))
-            prefix = str(node.get("prefix", ""))
-            unit = str(node.get("unit", ""))
-            value_run.text = f"{prefix}{value_text}{unit}"
-            set_font(value_run, 9.6, True, "FFFFFF" if is_root else PRIMARY)
+            value_run.text = value_text
+            set_font(value_run, size, True, WHITE if is_root else PRIMARY)
+        for paragraph in tf.paragraphs:
+            paragraph.space_before = paragraph.space_after = Pt(0)
+            paragraph.line_spacing = Cm(text_height_cm("", usable_w, size))
     return root_item
 
 

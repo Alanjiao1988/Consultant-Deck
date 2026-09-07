@@ -89,6 +89,36 @@
       "caveat": "The two markets are grouped only for visual demonstration",
       "confidence": "low",
       "used_on_pages": [1]
+    },
+    {
+      "id": "F107",
+      "claim": "The demo uses an illustrative reviewed universe of 24 markets.",
+      "value": 24,
+      "unit": "plain",
+      "entity": "Illustrative reviewed market universe",
+      "definition": "Synthetic coverage count, not a claim that a legal review was performed",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative demo assumption",
+      "retrieved": "2026-07-14",
+      "caveat": "Only representative classification records are included in this visual demonstration",
+      "confidence": "illustrative",
+      "used_on_pages": [1]
+    },
+    {
+      "id": "F108",
+      "claim": "The demo displays 6 representative jurisdiction markers or groups.",
+      "value": 6,
+      "unit": "plain",
+      "entity": "Illustrative displayed jurisdictions",
+      "definition": "Displayed markers, including grouped markets, rather than individual countries",
+      "source_type": "assumption",
+      "source_tier": 5,
+      "source": "Illustrative demo assumption",
+      "retrieved": "2026-07-14",
+      "caveat": "Marker groups are used for demonstration and do not imply identical legal obligations",
+      "confidence": "illustrative",
+      "used_on_pages": [1]
     }
   ],
   "calculations": []

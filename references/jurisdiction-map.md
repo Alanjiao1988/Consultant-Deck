@@ -75,7 +75,7 @@ jurisdictions = [
         "label": "UAE / Saudi Arabia",
         "category_id": "sector_localization",
         "note": "Regulated sectors drive local deployment",
-        "evidence_ids": ["F103", "F108"],
+        "evidence_ids": ["F103"],
         "entity_type": "custom_group",
         "members": ["UAE", "SA"],
     }
@@ -92,9 +92,9 @@ manifest = categorical_jurisdiction_map(
     jurisdictions,
     categories,
     x=1.2,
-    y=3.0,
+    y=3.2,
     w=31.2,
-    h=14.5,
+    h=14.3,
     classification_dimension=(
         "Dominant regulatory operating model for enterprise data localization "
         "and cross-border transfer"
@@ -179,11 +179,21 @@ Semantic QA uses the manifest because a PPTX scanner cannot reliably infer that 
 
 ## Label placement
 
-The helper starts with the registered preferred direction and tests right, left, top and bottom alternatives. It keeps labels inside the map region and minimizes bounding-box overlap deterministically. Leader lines are native PowerPoint connectors. Dense clusters that still overlap should be split into a regional small multiple or moved to an appendix rather than solved by reducing font size.
+The helper measures label height at the shared 9pt chart-label role, reserves every marker, then tests the registered preferred direction and deterministic nearby alternatives. Labels stay inside the map region and cannot overlap other labels or markers. Marker anchors are never moved to make text fit; leader lines remain native PowerPoint connectors.
+
+The insight rail uses measured text blocks rather than fixed rows: all supplied insights and the decision remain visible, with an 8pt caveat and no automatic font shrinking. Capacity and label placement are checked before any shape is added. If the content cannot fit, the helper raises `ValueError` with an enlargement/split instruction instead of truncating insights, omitting the decision or returning a partially drawn map.
+
+Keep dense clusters in regional small multiples or an appendix rather than shrinking text. A missing explicitly supplied theme path fails; valid older themes without optional map-specific settings retain the documented default map palette.
 
 ## Render and compatibility QA
 
 The demo and CI use LibreOffice plus `pdftoppm` to create a rendered PNG and run `scripts/qa_map_render.py`. The structural render gate checks resolution, non-blank title/map/insight-rail regions, contrast and palette diversity. The package-level pytest separately verifies the PNG primary blip and Office SVG extension.
+
+An existing desktop-PowerPoint export can be inspected without LibreOffice:
+
+```bash
+python scripts/qa_map_render.py <deck.pptx> --rendered-png <powerpoint-export.png> --json
+```
 
 Before release of a change to picture packaging, open at least one generated deck in current Windows or Mac desktop PowerPoint. LibreOffice cannot validate an Office-specific extension path by itself.
 
@@ -193,10 +203,17 @@ Render smoke QA is not a substitute for an executive visual review. Before deliv
 
 ```bash
 python scripts/demo_generate_jurisdiction_map.py
+python scripts/qa_briefs.py examples/demo_regulatory_map.briefs.yaml \
+  --facts examples/demo_regulatory_map.evidence.json \
+  --stage freeze \
+  --fail-on-warning
 python scripts/qa_exhibits.py examples/demo_regulatory_map.exhibits.json \
   --facts examples/demo_regulatory_map.evidence.json \
   --fail-on-warning
+python scripts/qa_pptx.py examples/demo_regulatory_map.pptx \
+  --facts examples/demo_regulatory_map.evidence.json \
+  --briefs examples/demo_regulatory_map.briefs.yaml
 python scripts/qa_map_render.py examples/demo_regulatory_map.pptx
 ```
 
-The demo evidence is explicitly illustrative and must not be reused as legal or regulatory advice.
+The demo is a standalone qualitative exhibit, not a research-heavy core deck. Its synthetic reviewed/displayed counts are registered separately from classifications; this does not manufacture a three-number density floor. Demo evidence is explicitly illustrative and must not be reused as legal or regulatory advice.

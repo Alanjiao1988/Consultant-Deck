@@ -24,8 +24,33 @@ Key changes:
 12. Replaced the concept-heavy demo with a data-rich example containing dense tables, a combo chart and CAGR, peer benchmark, quantified driver tree, sensitivity and quantified roadmap.
 13. Added editable data-exhibit helpers: `dense_table`, `driver_tree`, `benchmark_bar`, `bar_h`, `area_stacked`, `combo_chart`, `cagr_annotation` and `chart_with_data_table`.
 14. Added `categorical_jurisdiction_map()` with an Equal Earth SVG base, deterministic jurisdiction anchors, editable PowerPoint overlays, semantic exhibit manifests and render-level QA.
+15. Added a private `analysis_plan` linking decision questions, issue decomposition, falsifiable hypotheses, evidence and core pages before storyline freeze.
+16. Separated draft `research` QA from strict `freeze` QA, including completed title research, concrete sourced benchmarks and unique evidence references.
+17. Added decision-sensitive research priorities and stopping rationale, implementation-blocker checks and stakeholder/Q&A preparation records.
 
 The repository also retains the consulting delivery workflow: storyline → exhibit plan → evidence research → page production → consulting QA → rendering QA, with private project-state security, fact consistency checks, subagent orchestration and revision-mode support.
+
+## Analysis and freeze contracts
+
+Start with `references/problem-framing.md`, not a slide outline alone. Store the issue/hypothesis graph in `briefs.yaml` under `analysis_plan`; keep all real project data in the selected private state root.
+
+`qa_briefs.py` defaults to `--stage research` for backward-compatible draft planning. Before freezing a baseline, use **`--stage freeze`**:
+
+- Every non-exempt core page must link to an analysis hypothesis; every leaf issue needs a hypothesis.
+- Decision-critical hypotheses cannot remain unresolved. Refuted hypotheses retain counter-evidence and a disposition; noncritical uncertainty needs a bounded disposition and owner.
+- A pending title research task cannot pass. Non-numeric titles need documented searches or an explicit, reasoned qualitative-decision basis.
+- Benchmarks need a concrete comparator or named threshold, a finite numeric anchor and a source or registered evidence references.
+- Repeated evidence IDs do not increase budgets, and duplicate registry IDs are errors.
+
+Legacy briefs remain usable in research mode. Add the analysis contract before their next baseline freeze; this does not require regenerating unrelated pages. Automated checks validate structure and references, not business MECE, causal inference, research sufficiency, implementation feasibility or stakeholder agreement. Those remain explicit main-agent review duties.
+
+## Visual-system discipline
+
+`assets/theme.json` and `scripts/design_tokens.py` define shared colors, bilingual fonts, approved font-size roles, spacing and layout bands. Required tokens are validated instead of silently replaced when configuration is missing or invalid. Existing color aliases remain available to callers.
+
+`scripts/text_metrics.py` shares the existing QA width heuristic with layout planning. It helps budget text without shrinking it; it does not replace native PowerPoint rendering. Titles, footers, nodes and exhibits must reserve space for their full text, and callers must enlarge or split content that cannot fit. Native-chart text properties are also checked for explicit Arial and Microsoft YaHei, not just slide text. See `references/visual-system.md`.
+
+Map annotations use the shared chart-label role, the full insight/decision text is retained, and label placement reserves all markers before drawing. Map caveats and source lines remain at 8pt. Explicitly registered coverage counts supplement, rather than replace, the qualitative evidence contract.
 
 ## Quick start
 
@@ -39,6 +64,7 @@ python scripts/demo_generate_deck.py
 
 python scripts/qa_briefs.py examples/demo_ai_transformation.briefs.yaml \
   --facts examples/demo_ai_transformation.evidence.json \
+  --stage freeze \
   --json
 
 python scripts/qa_pptx.py examples/demo_ai_transformation.pptx \
@@ -47,6 +73,10 @@ python scripts/qa_pptx.py examples/demo_ai_transformation.pptx \
   --json
 
 python scripts/demo_generate_jurisdiction_map.py
+python scripts/qa_briefs.py examples/demo_regulatory_map.briefs.yaml \
+  --facts examples/demo_regulatory_map.evidence.json \
+  --stage freeze \
+  --json
 python scripts/qa_exhibits.py examples/demo_regulatory_map.exhibits.json \
   --facts examples/demo_regulatory_map.evidence.json \
   --fail-on-warning \
@@ -61,8 +91,8 @@ pytest tests/ -q
 ## Required workflow
 
 ```text
-Step 1 需求与深度确认
-  → Step 2 Storyline 与 coverage map
+Step 1 需求、问题分解与待验证假设
+  → Step 2 暂定 Storyline 与 coverage map
   → Step 3 Exhibit Plan 与 content budget
   → Step 4 Evidence Research
   → Step 5 确认/自动执行
@@ -74,6 +104,8 @@ Step 1 需求与深度确认
 Evidence Research must create a research task list from all page briefs. Each key claim needs one support query and one counter-evidence query. Quantitative tasks should normally return a core metric, at least 2–3 comparable time points and one to two comparable entities/scenarios, with findings written back as value, unit, period, entity, definition, source, source tier, retrieval date, calculation basis, caveat and confidence.
 
 Having a source is not enough. Every analytical page also needs a central quantification, a concrete benchmark, a comparison or analytical method and enough evidence to support executive challenge.
+
+Prioritize unknowns that could reverse the decision, and record why research stopped. Budget exhaustion is an escalation, not a positive finding. Recommendation briefs include persistent blockers and release conditions; private delivery-readiness records retain objections, Q&A and actual pre-read status without authorizing client outreach.
 
 ## Research-heavy default
 
@@ -150,6 +182,8 @@ references/
   content-density.md
   deck-archetypes.md
   exhibit-planning.md
+  problem-framing.md
+  visual-system.md
   jurisdiction-map.md
   project-state.md
   revision-loop.md
@@ -165,6 +199,8 @@ assets/
     jurisdiction_anchors.json
     LICENSE.md
 scripts/
+  design_tokens.py
+  text_metrics.py
   consulting_layouts.py
   consulting_shapes.py
   jurisdiction_map.py
@@ -192,10 +228,10 @@ The pull-request workflow:
 1. installs Python dependencies and LibreOffice/poppler render tools;
 2. generates the template;
 3. generates the data-rich demo PPTX, evidence table and briefs;
-4. requires zero page-brief QA warnings/errors;
+4. requires zero page-brief QA warnings/errors at the strict freeze gate;
 5. requires zero PPTX QA findings using both facts and briefs;
 6. generates the jurisdiction-map demo and semantic manifest;
-7. requires zero semantic exhibit QA findings;
+7. requires zero map-brief freeze, semantic exhibit and PPTX QA findings;
 8. renders the map demo and applies structural visual smoke QA;
 9. uploads the rendered map preview as a CI artifact;
 10. runs the full pytest suite.
@@ -214,5 +250,7 @@ The pull-request workflow:
 10. A mixed-language cover such as `某银行数字化转型 strategy` produces a terminology warning.
 11. If a user asks to modify a page after a frozen baseline exists, the agent enters revision mode and reruns scoped QA.
 12. Publicly accessible paths contain no real project-state files.
+13. Unfinished title tasks, type-only benchmarks, duplicate evidence IDs, broken issue/hypothesis references and unresolved critical hypotheses cannot pass freeze.
+14. Invalid theme tokens fail explicitly; overloaded native exhibits must not silently shrink fonts, drop text or leave partially drawn shapes.
 
 Generated binary PPTX files are intentionally not stored in the repository by default. Run `scripts/create_template.py`, `scripts/demo_generate_deck.py` and `scripts/demo_generate_jurisdiction_map.py` to create demo outputs locally. Store real delivery references only in the selected private state root.

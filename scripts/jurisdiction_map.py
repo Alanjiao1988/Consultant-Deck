@@ -11,16 +11,20 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 import json
+import math
 from pathlib import Path
 from typing import Any, Iterable
 
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
-from pptx.enum.text import MSO_ANCHOR
+from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE
 from pptx.opc.constants import RELATIONSHIP_TYPE as RT
 from pptx.oxml.shapes.picture import CT_Picture
 from pptx.parts.image import ImagePart
 from pptx.util import Cm, Pt
+
+from .design_tokens import font_size, spacing
+from .text_metrics import text_height_cm
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_MAP_ASSET = ROOT / "assets" / "maps" / "world_equal_earth.svg"
@@ -62,6 +66,15 @@ class LabelBox:
         return max(0.0, width) * max(0.0, height)
 
 
+@dataclass(frozen=True)
+class RailBlock:
+    kind: str
+    top: float
+    height: float
+    text: str
+    category: dict[str, Any] | None = None
+
+
 def _hex(value: str) -> str:
     return str(value).strip().lstrip("#").upper()
 
@@ -69,9 +82,9 @@ def _hex(value: str) -> str:
 def load_map_theme(path: str | Path | None = None) -> dict[str, Any]:
     """Load map tokens while retaining backwards compatibility with old themes."""
     theme_path = Path(path) if path else DEFAULT_THEME
-    payload: dict[str, Any] = {}
-    if theme_path.exists():
-        payload = json.loads(theme_path.read_text(encoding="utf-8"))
+    payload = json.loads(theme_path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError("map theme must be a JSON mapping")
     colors = payload.get("colors", {}) if isinstance(payload, dict) else {}
     map_tokens = payload.get("map", {}) if isinstance(payload, dict) else {}
     merged = dict(FALLBACK_COLORS)
@@ -221,26 +234,20 @@ def _inside(box: LabelBox, bounds: LabelBox) -> bool:
 
 def _place_label(preferred: str, px: float, py: float, width: float, height: float,
                  marker_d: float, bounds: LabelBox, occupied: list[LabelBox]) -> tuple[LabelBox, str]:
+    if width > bounds.width or height > bounds.height:
+        raise ValueError("Map label does not fit the supplied region; enlarge the exhibit or move detail to an appendix")
     directions = [preferred] + [item for item in ("right", "left", "top", "bottom") if item != preferred]
-    best: tuple[float, LabelBox, str] | None = None
-    for direction in directions:
-        box = _candidate_box(direction, px, py, width, height, marker_d)
-        if not _inside(box, bounds):
-            continue
-        overlap = sum(box.overlap_area(existing) for existing in occupied)
-        if overlap == 0:
-            return box, direction
-        if best is None or overlap < best[0]:
-            best = (overlap, box, direction)
-    if best is not None:
-        return best[1], best[2]
-    box = _candidate_box(preferred, px, py, width, height, marker_d)
-    clamped = LabelBox(
-        min(max(box.left, bounds.left), bounds.right - width),
-        min(max(box.top, bounds.top), bounds.bottom - height),
-        width, height,
-    )
-    return clamped, preferred
+    step = spacing("section")
+    distances = [0, step, 2 * step, 3 * step, 4 * step, height + spacing("node_gap")]
+    for distance in distances:
+        offsets = [(0, 0)] if distance == 0 else [(0, -distance), (0, distance), (-distance, 0), (distance, 0)]
+        for direction in directions:
+            origin = _candidate_box(direction, px, py, width, height, marker_d)
+            for dx, dy in offsets:
+                box = LabelBox(origin.left + dx, origin.top + dy, width, height)
+                if _inside(box, bounds) and not any(box.overlap_area(existing) > 1e-9 for existing in occupied):
+                    return box, direction
+    raise ValueError("Map labels cannot fit without collisions; enlarge the exhibit or split the coverage")
 
 
 def _add_label(slide: Any, theme: dict[str, Any], jurisdiction: dict[str, Any],
@@ -250,20 +257,24 @@ def _add_label(slide: Any, theme: dict[str, Any], jurisdiction: dict[str, Any],
     tf = shape.text_frame
     tf.clear()
     tf.word_wrap = True
+    tf.auto_size = MSO_AUTO_SIZE.NONE
     tf.vertical_anchor = MSO_ANCHOR.MIDDLE
     tf.margin_left = tf.margin_right = Cm(0.04)
     tf.margin_top = tf.margin_bottom = Cm(0.02)
     first = tf.paragraphs[0]
+    first.line_spacing = 1.22
+    first.space_before = first.space_after = Pt(0)
     run = first.add_run()
     run.text = jurisdiction["label"]
-    _set_font(run, theme, 8.8, True, theme["text"])
+    _set_font(run, theme, font_size("chart_label"), True, theme["text"])
     note = jurisdiction.get("note", "")
     if note:
         second = tf.add_paragraph()
-        second.space_before = Pt(0)
+        second.line_spacing = 1.22
+        second.space_before = second.space_after = Pt(0)
         run2 = second.add_run()
         run2.text = note
-        _set_font(run2, theme, 7.5, False, theme["secondary_text"])
+        _set_font(run2, theme, font_size("chart_label"), False, theme["secondary_text"])
     return shape
 
 
@@ -277,92 +288,94 @@ def _leader_endpoint(box: LabelBox, direction: str) -> tuple[float, float]:
     return box.left, box.top + box.height / 2
 
 
-def _add_legend_and_insights(slide: Any, theme: dict[str, Any], categories: list[dict[str, Any]],
-                             x: float, y: float, w: float, h: float, legend_title: str,
-                             coverage: dict[str, Any] | None, insights: list[str],
-                             decision_implication: str | None, caveat: str, as_of: str) -> None:
+def _plan_rail(categories: list[dict[str, Any]], y: float, w: float, h: float,
+               legend_title: str, coverage: dict[str, Any] | None, insights: list[str],
+               decision_implication: str | None, caveat: str, as_of: str) -> list[RailBlock]:
+    padding = spacing("footer_gap")
+    usable = w - 2 * padding
+    category_width = w - 1.18
+    note_size, heading_size = font_size("chart_label"), font_size("body_small")
+    safety = spacing("text_padding")
+    gap = spacing("node_gap")
+    footer_text = f"As of {as_of}. {caveat}"
+    footer_h = text_height_cm(footer_text, usable, font_size("source")) + safety
+    footer_top = y + h - padding - footer_h
+    cursor = y + padding
+    blocks: list[RailBlock] = []
+
+    def add(kind: str, text: str, size: float, category: dict[str, Any] | None = None) -> None:
+        nonlocal cursor
+        width = category_width if category is not None else usable
+        height = text_height_cm(text, width, size) + safety
+        blocks.append(RailBlock(kind, cursor, height, text, category))
+        cursor += height + gap
+
+    add("title", legend_title, heading_size)
+    for category in categories:
+        text = category["label"]
+        if category["description"]:
+            text += "\n" + category["description"]
+        add("category", text, note_size, category)
+    if coverage:
+        reviewed, shown = coverage.get("reviewed"), coverage.get("shown")
+        if reviewed is not None or shown is not None:
+            reviewed_text = reviewed if reviewed is not None else "—"
+            shown_text = shown if shown is not None else "—"
+            add("coverage", f"Coverage: {reviewed_text} reviewed; {shown_text} shown", note_size)
+    if insights:
+        add("insight_heading", "Key implications", heading_size)
+        for insight in insights:
+            add("insight", "• " + insight, note_size)
+    if decision_implication:
+        add("decision", "Decision: " + decision_implication, note_size)
+    if cursor > footer_top:
+        required = cursor - y + footer_h + padding
+        raise ValueError(f"Map insight rail needs at least {required:.2f} cm height, got {h:.2f}; enlarge it or move detail to an appendix")
+    blocks.append(RailBlock("caveat", footer_top, footer_h, footer_text))
+    return blocks
+
+
+def _add_legend_and_insights(slide: Any, theme: dict[str, Any],
+                             x: float, y: float, w: float, h: float,
+                             blocks: list[RailBlock]) -> None:
     panel = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Cm(x), Cm(y), Cm(w), Cm(h))
     panel.name = "MAP_INSIGHT_RAIL"
     _solid(panel, theme["fill"])
     _line(panel, theme["line"], 0.7)
 
-    cursor = y + 0.35
-    title = slide.shapes.add_textbox(Cm(x + 0.35), Cm(cursor), Cm(w - 0.7), Cm(0.5))
-    title.text_frame.margin_left = title.text_frame.margin_right = 0
-    run = title.text_frame.paragraphs[0].add_run()
-    run.text = legend_title
-    _set_font(run, theme, 10.5, True, theme["primary"])
-    cursor += 0.7
-
-    item_h = min(1.35, max(0.9, (h * 0.48) / max(len(categories), 1)))
-    for category in categories:
-        marker = slide.shapes.add_shape(MSO_SHAPE.OVAL, Cm(x + 0.35), Cm(cursor + 0.08), Cm(0.36), Cm(0.36))
-        marker.name = f"MAP_LEGEND|category={category['id']}"
-        _solid(marker, category["color"])
-        _line(marker, "FFFFFF", 0.7)
-        label = slide.shapes.add_textbox(Cm(x + 0.86), Cm(cursor), Cm(w - 1.18), Cm(item_h))
-        label.text_frame.clear()
-        label.text_frame.word_wrap = True
-        label.text_frame.margin_left = label.text_frame.margin_right = 0
-        p = label.text_frame.paragraphs[0]
-        r = p.add_run()
-        r.text = category["label"]
-        _set_font(r, theme, 8.9, True, theme["text"])
-        if category["description"]:
-            p2 = label.text_frame.add_paragraph()
-            p2.space_before = Pt(0)
-            r2 = p2.add_run()
-            r2.text = category["description"]
-            _set_font(r2, theme, 7.3, False, theme["secondary_text"])
-        cursor += item_h
-
-    if coverage:
-        reviewed = coverage.get("reviewed")
-        shown = coverage.get("shown")
-        if reviewed is not None or shown is not None:
-            text = f"Coverage: {reviewed or '—'} reviewed; {shown or '—'} shown"
-            tb = slide.shapes.add_textbox(Cm(x + 0.35), Cm(cursor + 0.08), Cm(w - 0.7), Cm(0.42))
-            tb.text_frame.margin_left = tb.text_frame.margin_right = 0
-            r = tb.text_frame.paragraphs[0].add_run()
-            r.text = text
-            _set_font(r, theme, 7.4, True, theme["secondary_text"])
-            cursor += 0.55
-
-    if insights:
-        heading = slide.shapes.add_textbox(Cm(x + 0.35), Cm(cursor), Cm(w - 0.7), Cm(0.38))
-        heading.text_frame.margin_left = heading.text_frame.margin_right = 0
-        r = heading.text_frame.paragraphs[0].add_run()
-        r.text = "Key implications"
-        _set_font(r, theme, 8.5, True, theme["primary"])
-        cursor += 0.45
-        for insight in insights[:3]:
-            tb = slide.shapes.add_textbox(Cm(x + 0.35), Cm(cursor), Cm(w - 0.7), Cm(0.66))
-            tb.text_frame.margin_left = Cm(0.08)
-            tb.text_frame.margin_right = 0
-            p = tb.text_frame.paragraphs[0]
-            p.text = "• " + insight
-            for r in p.runs:
-                _set_font(r, theme, 7.4, False, theme["text"])
-            cursor += 0.66
-
-    if decision_implication and cursor < y + h - 1.35:
-        tb = slide.shapes.add_textbox(Cm(x + 0.35), Cm(cursor), Cm(w - 0.7), Cm(0.75))
-        tb.text_frame.margin_left = tb.text_frame.margin_right = 0
-        p = tb.text_frame.paragraphs[0]
-        r = p.add_run()
-        r.text = "Decision: "
-        _set_font(r, theme, 7.5, True, theme["primary"])
-        r2 = p.add_run()
-        r2.text = decision_implication
-        _set_font(r2, theme, 7.5, False, theme["text"])
-
-    footer = slide.shapes.add_textbox(Cm(x + 0.35), Cm(y + h - 0.85), Cm(w - 0.7), Cm(0.62))
-    footer.text_frame.margin_left = footer.text_frame.margin_right = 0
-    footer.text_frame.word_wrap = True
-    p = footer.text_frame.paragraphs[0]
-    r = p.add_run()
-    r.text = f"As of {as_of}. {caveat}"
-    _set_font(r, theme, 6.7, False, theme["secondary_text"], italic=True)
+    padding = spacing("footer_gap")
+    for index, block in enumerate(blocks):
+        category = block.category
+        left, width = x + padding, w - 2 * padding
+        if category is not None:
+            marker = slide.shapes.add_shape(MSO_SHAPE.OVAL, Cm(x + padding), Cm(block.top + 0.08), Cm(0.36), Cm(0.36))
+            marker.name = f"MAP_LEGEND|category={category['id']}"
+            _solid(marker, category["color"])
+            _line(marker, "FFFFFF", 0.7)
+            left, width = x + 0.86, w - 1.18
+        box = slide.shapes.add_textbox(Cm(left), Cm(block.top), Cm(width), Cm(block.height))
+        box.name = f"MAP_RAIL_{block.kind.upper()}|index={index}"
+        tf = box.text_frame
+        tf.clear()
+        tf.word_wrap = True
+        tf.auto_size = MSO_AUTO_SIZE.NONE
+        tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+        for line_index, text in enumerate(block.text.split("\n")):
+            paragraph = tf.paragraphs[0] if line_index == 0 else tf.add_paragraph()
+            paragraph.line_spacing = 1.22
+            paragraph.space_before = paragraph.space_after = Pt(0)
+            heading = block.kind in ("title", "insight_heading")
+            size = font_size("body_small" if heading else "source" if block.kind == "caveat" else "chart_label")
+            bold = heading or block.kind == "coverage" or (category is not None and line_index == 0)
+            text_color = theme["primary"] if heading else theme["secondary_text"] if block.kind in ("coverage", "caveat") or line_index > 0 else theme["text"]
+            if block.kind == "decision" and line_index == 0:
+                prefix = paragraph.add_run()
+                prefix.text = "Decision: "
+                _set_font(prefix, theme, size, True, theme["primary"])
+                text = text.removeprefix("Decision: ")
+            run = paragraph.add_run()
+            run.text = text
+            _set_font(run, theme, size, bold, text_color, italic=block.kind == "caveat")
 
 
 def categorical_jurisdiction_map(
@@ -407,6 +420,9 @@ def categorical_jurisdiction_map(
         raise ValueError("phase 1 supports render_mode='svg_base_native_overlay' only")
     if label_strategy != "auto":
         raise ValueError("phase 1 supports label_strategy='auto' only")
+    for name, value in (("x", x), ("y", y), ("w", w), ("h", h)):
+        if not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value) or value < 0 or (name in ("w", "h") and value == 0):
+            raise ValueError(f"Map {name} must be finite and {'positive' if name in ('w', 'h') else 'nonnegative'}")
 
     theme = load_map_theme(theme_path)
     registry = load_anchor_registry(anchor_registry)
@@ -467,7 +483,12 @@ def categorical_jurisdiction_map(
     rail_w = max(6.2, w * 0.29)
     gap = 0.45
     map_region = LabelBox(x, y, w - rail_w - gap, h)
+    if map_region.width <= 0:
+        raise ValueError("Map needs enough width for both geography and the insight rail")
     rail_x = x + map_region.width + gap
+    insights = [str(value).strip() for value in (insight_annotations or []) if str(value).strip()]
+    decision = str(decision_implication).strip() if decision_implication else None
+    rail_blocks = _plan_rail(category_list, y, rail_w, h, legend_title, coverage, insights, decision, caveat_text, as_of_text)
 
     asset_path = Path(map_asset) if map_asset else DEFAULT_MAP_ASSET
     svg_text = asset_path.read_text(encoding="utf-8")
@@ -481,30 +502,37 @@ def categorical_jurisdiction_map(
         draw_w = draw_h * aspect
     draw_x = map_region.left + (map_region.width - draw_w) / 2
     draw_y = map_region.top + (map_region.height - draw_h) / 2
-    _add_svg_picture(slide, svg_text.encode("utf-8"), draw_x, draw_y, draw_w, draw_h, asset_path.name)
-
     marker_d = 0.44
-    occupied: list[LabelBox] = []
+    anchored = [
+        (item, draw_x + float(item["_anchor"]["x"]) * draw_w, draw_y + float(item["_anchor"]["y"]) * draw_h)
+        for item in jurisdiction_list
+    ]
+    occupied = [LabelBox(px - marker_d / 2, py - marker_d / 2, marker_d, marker_d) for _, px, py in anchored]
     label_bounds = LabelBox(map_region.left, map_region.top, map_region.width, map_region.height)
-    for item in jurisdiction_list:
+    placements = []
+    for item, px, py in anchored:
         anchor = item["_anchor"]
-        px = draw_x + float(anchor["x"]) * draw_w
-        py = draw_y + float(anchor["y"]) * draw_h
+        label_w = 3.15 if len(item["note"]) <= 25 else 3.65
+        label_h = (
+            text_height_cm(item["label"], label_w - 0.08, font_size("chart_label"))
+            + text_height_cm(item["note"], label_w - 0.08, font_size("chart_label"))
+            + 0.04 + spacing("text_padding")
+        )
+        preferred = str(anchor.get("preferred_label", "right"))
+        box, direction = _place_label(preferred, px, py, label_w, label_h, marker_d, label_bounds, occupied)
+        occupied.append(box)
+        placements.append((item, px, py, box, direction))
+
+    _add_svg_picture(slide, svg_text.encode("utf-8"), draw_x, draw_y, draw_w, draw_h, asset_path.name)
+    for item, px, py, box, direction in placements:
         category = category_by_id[item["category_id"]]
         marker = slide.shapes.add_shape(
-            MSO_SHAPE.OVAL,
-            Cm(px - marker_d / 2), Cm(py - marker_d / 2),
+            MSO_SHAPE.OVAL, Cm(px - marker_d / 2), Cm(py - marker_d / 2),
             Cm(marker_d), Cm(marker_d),
         )
         marker.name = f"MAP_MARKER|entity={item['id']}|category={category['id']}|evidence={','.join(item['evidence_ids'])}"
         _solid(marker, category["color"])
         _line(marker, "FFFFFF", 0.9)
-
-        label_w = 3.15 if len(item["note"]) <= 25 else 3.65
-        label_h = 0.82 if item["note"] else 0.44
-        preferred = str(anchor.get("preferred_label", "right"))
-        box, direction = _place_label(preferred, px, py, label_w, label_h, marker_d, label_bounds, occupied)
-        occupied.append(box)
         endpoint_x, endpoint_y = _leader_endpoint(box, direction)
         leader = slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Cm(px), Cm(py), Cm(endpoint_x), Cm(endpoint_y))
         leader.name = f"MAP_LEADER|entity={item['id']}"
@@ -513,11 +541,7 @@ def categorical_jurisdiction_map(
         _add_label(slide, theme, item, category, box)
 
     _add_legend_and_insights(
-        slide, theme, category_list, rail_x, y, rail_w, h, legend_title,
-        coverage,
-        [str(value).strip() for value in (insight_annotations or []) if str(value).strip()],
-        str(decision_implication).strip() if decision_implication else None,
-        caveat_text, as_of_text,
+        slide, theme, rail_x, y, rail_w, h, rail_blocks,
     )
 
     manifest_jurisdictions = []

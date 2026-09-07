@@ -108,12 +108,12 @@ Examples:
 
 If an analytical action title contains no number, range or threshold, Step 4 must create a `title_quantification` task to find a defensible quantitative anchor.
 
-A non-numeric title is allowed only when:
+A non-numeric title must have `title_quantification.status: justified_non_numeric` and a substantive `rationale`. At freeze it must also use one of these explicit paths:
 
-1. the title describes a genuinely qualitative decision or design principle; or
-2. three reasonable searches found no defensible number;
-3. the failed search and rationale are recorded; and
-4. the body still meets its ordinary or qualitative-exhibit evidence contract.
+- A genuinely qualitative decision or design principle sets `basis: qualitative_decision`; do not invent searches to justify it.
+- An unsuccessful quantification search records at least three actual `attempts` and a `search_log` reference.
+
+The body must still meet its ordinary or qualitative-exhibit evidence contract. A pending `research_task` is acceptable during research, never at freeze.
 
 Do not force a misleading number into a title merely to satisfy this preference.
 
@@ -285,6 +285,7 @@ If a page cannot remain readable at approved font sizes, split it rather than re
 
 Before production, the main agent must confirm:
 
+- the issue/hypothesis/evidence/page links in `analysis_plan` are complete, and critical hypotheses are resolved;
 - every core page has a defined comparison or analytical method;
 - every analytical page has a concrete quantification/benchmark or approved qualitative-exhibit contract;
 - every major conclusion has enough evidence to survive challenge;
@@ -293,5 +294,7 @@ Before production, the main agent must confirm:
 - appendix coverage is planned;
 - no page exists solely because it is common in a consulting template;
 - density pressure has not led to invented or weakly supported numbers.
+
+Run `python scripts/qa_briefs.py <private-draft-dir>/briefs.yaml --facts <private-draft-dir>/evidence.json --stage freeze` before freezing the baseline. Default `research` mode is only a draft check. Structural QA does not prove MECE, causal sufficiency or business feasibility; the main agent must still review those judgments, research stop reasons and implementation blockers.
 
 A visually polished deck that fails these checks is incomplete.

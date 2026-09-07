@@ -14,6 +14,12 @@ from typing import Any
 import yaml
 from pptx import Presentation
 
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scripts.text_metrics import weighted_text_width as _weighted_text_width
+
 SLIDE_W_CM = 33.87
 SLIDE_H_CM = 19.05
 EMU_PER_CM = 360000
@@ -335,6 +341,27 @@ def chart_values(slide: Any) -> list[float]:
     return values
 
 
+def run_chart_font_qa(slide: Any, slide_num: int) -> list[Finding]:
+    findings: list[Finding] = []
+    pending = list(slide.shapes)
+    while pending:
+        shape = pending.pop()
+        pending.extend(getattr(shape, "shapes", ()))
+        if not getattr(shape, "has_chart", False):
+            continue
+        properties = shape.chart._chartSpace.xpath(".//a:defRPr | .//a:rPr | .//a:endParaRPr")
+        if not properties or any(
+            item.xpath("./a:latin/@typeface") != ["Arial"]
+            or item.xpath("./a:ea/@typeface") != ["Microsoft YaHei"]
+            for item in properties
+        ):
+            findings.append(Finding(
+                "error", slide_num, "chart_font_xml",
+                f"Chart '{shape.name}' must explicitly declare Arial and Microsoft YaHei in its text properties",
+            ))
+    return findings
+
+
 def token_matches_fact(token: NumberToken, fact: dict[str, Any]) -> bool:
     if not fact.get("is_numeric") or fact.get("value") is None:
         return False
@@ -518,20 +545,6 @@ def _font_size_pt(paragraph: Any, default: float = 11.0) -> float:
     return max(sizes) if sizes else default
 
 
-def _weighted_text_width(text: str, font_size_pt: float) -> float:
-    units = 0.0
-    for char in text:
-        if char.isspace():
-            units += 0.30
-        elif re.match(r"[\u3400-\u9fff]", char):
-            units += 1.0
-        elif char.isalnum():
-            units += 0.56
-        else:
-            units += 0.45
-    return units * font_size_pt
-
-
 def _text_frame_may_overflow(text_frame: Any, width_emu: int, height_emu: int) -> bool:
     if not text_frame or not any(paragraph.text.strip() for paragraph in text_frame.paragraphs):
         return False
@@ -662,6 +675,7 @@ def run_qa(path: Path, facts_path: Path | None = None, briefs_path: Path | None 
 
         findings.extend(run_text_overflow_scan(slide, index))
         findings.extend(run_text_overlap_scan(slide, index))
+        findings.extend(run_chart_font_qa(slide, index))
 
     findings.extend(run_fact_consistency(prs, facts))
     findings.extend(run_data_density(prs, facts, briefs_meta, briefs))
@@ -679,7 +693,7 @@ def main(argv: list[str] | None = None) -> int:
 
     modules = [
         "fonts", "action-title", "source-line", "qualitative-claims",
-        "terminology", "bounds", "text-overflow", "text-overlap",
+        "terminology", "bounds", "text-overflow", "text-overlap", "chart-font-xml",
     ]
     if args.facts is not None:
         modules.append("fact-consistency")

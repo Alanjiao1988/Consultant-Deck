@@ -13,35 +13,37 @@ description: Audits visual-system changes in the consulting-deck skill. Reviews 
 2. **全部图元必须保持 PowerPoint 原生可编辑**，不得退化为图片。
 3. **中英文必须同时写入** `<a:latin typeface="Arial"/>` 与 `<a:ea typeface="Microsoft YaHei"/>`。
 4. **不得写入任何真实客户数据。**
+5. **先核实实际实现。** 不得把清单中提及但尚不存在的模块当作回归；多模型讨论按文件分配范围，交换提案后执行，不并发改同一文件或 PPTX。
 
 ## 审计清单
 
 ### A. Token 层
 - `assets/theme.json` 与 `scripts/design_tokens.py` 是否单一事实来源？有没有残留硬编码色值（如 `"6C86B3"`、`"D6DEEC"`、`"E8EBF1"`）绕过 token？
-- 缺字段 / 损坏 JSON 时是否有安全兜底，而不是崩溃或静默返回空？
+- 必需字段缺失 / JSON 损坏时是否明确报错？不得静默回退到未经确认的主题或返回空配置。
 - 向后兼容别名（`PRIMARY`、`ACCENT`、`GRAY_*`）是否仍然存在且值不变？
 - 色彩对比度：正文与背景是否满足可读性（≥4.5:1），图表序列色之间是否可区分（含灰度打印与常见色觉障碍）？
 
 ### B. 版式层
-- 12 列栅格：`grid_x` / `grid_w` 的算术是否闭合（`grid_x(0) == 左边距`，`grid_x(0)+grid_w(12) == 右边界`）？边界跨度是否精确不留累积误差？
-- `two_column` / `insight_rail` / `takeaway_bar` 是否互不重叠、不侵入 footer 区、不越出画布？
+- 检查实际提供的分栏/洞察轨几何 helper 是否闭合、不重叠、不侵入 footer 区；不要假设存在 12 列栅格或未实现的 API。
+- 单行、双行标题及 kicker 的区域是否物理分离？不能把字符数量直接当成真实换行行数。
 - 内容超量时（长标题、6 条 insight、长 takeaway）是否有确定性行为，而不是静默溢出？
 - 间距是否全部来自 spacing token，无新增魔法数字？
 
 ### C. 图形层
 - `harvey_ball` 五档：25/50/75 是否真的用原生 PIE/CHORD 几何正确表达，而不是近似或颜色欺骗？
 - `dense_table` 的 `zebra` / `first_column_emphasis` 是否与 `highlight_rows` / `total_rows` 优先级明确，不产生视觉冲突？
-- `callout` / `legend` 是否有宽度自适应与截断策略？
+- 图例、标注和节点是否有完整文字的空间预算？放不下时应明确要求扩容/拆页，不能截断证据或省略决策。
+- 原生图表的 chart parts 是否写入 Arial + Microsoft YaHei？轴、图例和数据标签是否遵守 9–10pt 角色，而不仅仅检查 slide XML？
+- Harvey ball 和瀑布图是否忠实表达比例、负值和跨零情景？节点/地图拥挤时是否在添加形状前失败？
 - 图表默认是否遵循降噪原则（无冗余边框、必要时才有网格线与图例、每页至多 1 个强调点）？
 
-### D. 视觉 QA 层（`scripts/qa_visual.py`）
-这是审计重点。逐条验证：
-- **假阴性**：构造真实违规（8pt 字号、非 palette 色、左边界差 0.08cm 的抖动、侵入 footer 的形状、缺 action title 的页），确认全部被检出。
-- **假阳性**：构造完全合规的页面，确认零 findings；确认 demo deck 零 findings 不是靠豁免堆出来的。
-- 对齐容差（±0.15cm）与抖动区间（0.02–0.2cm）是否会互相吞噬，产生无法同时满足的矛盾判定？
-- 填充率 25%–92% 的计算是否处理重叠形状的面积重复计入？
-- error / warning 分级是否合理，`--fail-on-warning` 与 `--json` 行为是否与 `qa_pptx.py` 一致？
-- 与 `qa_pptx.py` 的字体检查是否已抽出公共函数，而不是复制粘贴两份逻辑？
+### D. 实际 QA 与渲染
+使用已有 `qa_pptx.py`、`qa_exhibits.py`、`qa_map_render.py` 和相关 pytest；不存在 `qa_visual.py` 时，不虚构其行为或为了满足清单创建大框架。
+- **假阴性**：按角色构造违规字号、越界、文字溢出、错误比例/负值和丢失注释，确认相应已实现的规则或回归测试能发现问题。来源 8pt 是合法值，不能不分角色误报。
+- **假阳性**：合规的密集页面应可通过，不依赖增加豁免或降低既有门槛。
+- 共享 `text_metrics.py` 的估算不等于像素级排版证明；最后必须查看渲染，特别是地图标签与标记碰撞、双行标题和图表字体。
+- 完整保留地图洞察、决策与 caveat，并检查 PNG primary blip 和 SVG extension；LibreOffice不能证明 Office 专有路径的兼容性。
+- 只陈述实际执行的检查和观察，不宣称未实现的对齐、面积、对比度算法已经自动覆盖所有场景。
 
 ### E. 文档与流程
 - `SKILL.md` 的视觉规范是否与代码实际值一致（字号、色值、栅格数不能对不上）？

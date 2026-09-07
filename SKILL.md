@@ -46,8 +46,8 @@ description: Trigger for consulting-style PPT, consulting deck, McKinsey/BCG/Bai
 ## 强制工作流
 
 ```text
-Step 1 需求与深度确认
-  → Step 2 Storyline 与 coverage map
+Step 1 需求、问题分解与待验证假设
+  → Step 2 暂定 Storyline 与 coverage map
   → Step 3 Exhibit Plan、Quantification 与 content budget
   → Step 4 Evidence Research
   → Step 5 确认/自动执行与 brief QA
@@ -64,9 +64,11 @@ Step 1 需求与深度确认
 
 落盘：建立 `<private-state-root>/deck-drafts/<YYYY-MM-DD>/<deck-title-slug>/`。
 
+在写标题前读取 `references/problem-framing.md`，明确决策问题、问题树与可证伪假设。将 `analysis_plan` 写入私有 `briefs.yaml`：记录 issues、hypotheses、成立条件、证伪条件、支持/反证 IDs、状态、决策重要性、处理结论和 `page_ids`。此时允许假设未解决；不得把初始判断直接当成已证实结论。
+
 ### Step 2 — Storyline 与 coverage map
 
-从 `references/deck-archetypes.md` 选择骨架，再产出全部 action titles。只读标题列表必须构成完整、连贯、有结论的故事。
+从 `references/deck-archetypes.md` 选择骨架，再产出暂定 action titles。只读标题列表必须构成完整、连贯、有结论的故事，但标题必须随研究结果修订，不得在 Evidence Research 之前冻结。
 
 Coverage map 至少覆盖：
 
@@ -81,7 +83,9 @@ Coverage map 至少覆盖：
 - 决策请求；
 - appendix 备份。
 
-不得并行写 storyline。由单一主 agent 保证 horizontal logic。写入 `storyline.md`。
+问题覆盖与页面覆盖分别审阅：每个叶子问题需要假设，每个核心分析页需要关联假设，假设的支持与反证必须能追踪到关联页面的证据。不得用固定分支数量冒充 MECE，也不得把 `driver_tree()` 的绘图能力当作问题分解方法。
+
+不得并行写 storyline。由单一主 agent 保证 horizontal logic，并同步 `analysis_plan` 的问题、证据和页面依赖。写入 `storyline.md`。
 
 ### Step 3 — Exhibit Plan、Quantification 与 content budget
 
@@ -115,11 +119,15 @@ Action title 没有数字、区间或阈值时，必须生成 `title_quantificat
 
 写入 `briefs.yaml`。
 
+推荐和路线图页还应填写 `implementation_check`：为什么尚未落地、既往尝试、阻塞证据、承接能力缺口、缓解措施、责任人和解除条件。未取得客户历史时明确标为待验证假设，不能编造“既往失败”。该检查补充现有 roadmap 和风险表，不替代它们。
+
 ### Step 4 — Evidence Research
 
 Evidence Research 是独立强制步骤。必须从全部 page briefs 汇总检索任务，再回填每页。
 
 每条任务包含：页码/cluster、claim、required data points、quantification、comparison basis、benchmark、support query、counter query、证据类型、来源优先级和输出格式。
+
+任务还需关联 `hypothesis_ids`，记录决策影响、优先级及理由、会推翻推荐的条件、必须解决的未知项、研究预算和停止理由。优先解决可能改变决策的未知项；资料不可得或预算耗尽必须升级、弱化或改变推荐，不能自动转为“已证实”。研究充分性仍由主 agent 判断，不以达到数字数量代替。
 
 每个关键判断至少执行支持性查询和反证查询。反证成立时修改 storyline/title；部分成立时写入 caveat、风险或 notes；不能忽略反证。
 
@@ -166,8 +174,13 @@ Evidence Research 是独立强制步骤。必须从全部 page briefs 汇总检�
 ```bash
 python scripts/qa_briefs.py <private-draft-dir>/briefs.yaml \
   --facts <private-draft-dir>/evidence.json \
+  --stage freeze \
   --json
 ```
+
+`--stage research` 是兼容旧调用的默认草稿检查，允许尚未完成的标题检索；它不授权冻结。`--stage freeze` 额外要求 analysis_plan、关键假设闭环、证据/页面引用闭合、完成的标题量化任务和有实际数值及来源的 benchmark。重复 evidence IDs 不增加预算，重复登记同一 ID 会报错。
+
+无数字标题只有两条冻结路径：实际完成至少三次合理检索并记录 `attempts`、`search_log`、`rationale`；或确属定性决策，显式设置 `basis: qualitative_decision` 并解释理由。不能伪造检索次数。非关键未解决假设必须有决策影响边界、处理结论和不确定性责任人。
 
 必须解决 errors。Research-heavy 模式下 evidence budget、appendix depth、framework share 等 warnings 通常也应修复。Qualitative-exhibit page brief 必须显式写入 `min_registered_numbers: 0`、coverage/as-of/selection basis、manifest 路径和 appendix link；不得依赖运行时猜测。
 
@@ -180,6 +193,8 @@ python scripts/qa_briefs.py <private-draft-dir>/briefs.yaml \
 - appendix 已规划；
 - 数据驱动 exhibit 已规划 manifest 输出；
 - 没有仅因“咨询 PPT 通常有这一页”而存在的页面。
+
+结构检查不证明业务 MECE、因果成立、研究充分或方案可实施；主 agent 仍需审阅假设处理、实施障碍和证据强度。
 
 通过后冻结 `baseline/`。
 
@@ -272,6 +287,8 @@ Semantic exhibit QA 检查 category/legend 对应关系、coverage、as-of、anc
 
 Demo 和 CI 要求零 findings。真实项目 warnings 必须逐项审阅、修复或记录批准理由。Semantic exhibit QA 的 error 不得通过 PPTX 看起来正常而豁免。
 
+交付前在私有 `briefs.yaml` 的 `delivery_readiness` 中准备关键决策者、可能异议、关联页面/证据、附录或 Q&A 回答、预读状态和未解决分歧。未发送或未审阅必须如实记录；技术 QA 通过不等于相关方认可，不得隐藏反证来追求一致意见。本流程不授权联系客户或发送材料。
+
 ## 修订模式
 
 如果 `baseline/` 已存在，任何变更请求都进入 `references/revision-loop.md`，不得默认整体重生成。
@@ -309,9 +326,15 @@ Demo 和 CI 要求零 findings。真实项目 warnings 必须逐项审阅、修�
 
 配色：主色 `#1F3864`，强调色 `#C00000`，灰阶 `#333333/#595959/#A6A6A6/#D9D9D9/#F2F2F2`，背景白色。地图分类可使用 `assets/theme.json` 中受控的 category palette，不得由页面模块自行定义新色。
 
+共享 token 由 `scripts/design_tokens.py` 从 `assets/theme.json` 验证加载；必需字段缺失、损坏配置或低于角色下限的字号必须明确报错。图表的 chart XML 也必须写入双字体，不能只检查 slide XML。短节点和地图注释采用 9–10pt 图表标注角色，完整说明段落仍遵守正文下限。
+
+参考 `references/visual-system.md` 预算标题、kicker、来源和图表区域。`scripts/text_metrics.py` 与 QA 共用宽度估算，但不能证明像素级适配。空间不足时扩大区域或拆页，不得缩字、截断洞察或省略决策；几何校验应先于形状添加。保持原生可编辑图形，并通过真实渲染确认比例、负值、双行标题和标签碰撞。
+
 ## 资源索引
 
+- `references/visual-system.md`：共享视觉 token、文字容量和版式/图元边界；
 - `references/content-density.md`：硬数据密度、qualitative-exhibit 合同与页面类型要求；
+- `references/problem-framing.md`：问题树、可证伪假设、分析契约与结构检查边界；
 - `references/exhibit-planning.md`：page brief、quantification 与 benchmark；
 - `references/orchestration.md`：研究 worker、page module、manifest 汇总和并行编排；
 - `references/page-patterns.md`：数据密集页型；

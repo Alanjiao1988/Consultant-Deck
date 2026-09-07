@@ -4,7 +4,7 @@ Every deck project must persist intermediate state, but real client project stat
 
 ## Security rule
 
-Customer-identifiable information must never be written to public storage. This includes customer names, internal numbers, project code names, workshop notes, non-public architecture details, source documents, draft storylines and `evidence.json` facts.
+Customer-identifiable information must never be written to public storage. This includes customer names, internal numbers, project code names, workshop notes, non-public architecture details, source documents, draft storylines and `evidence.json` facts. Issue trees, hypotheses, research priorities, stakeholder objections and delivery-readiness records are also private project state.
 
 When using GitHub for process persistence, the target must be a private repository or enterprise-internal repository with appropriate access controls. Do not use this public skill repo for real project drafts.
 
@@ -17,8 +17,8 @@ At the start of deck generation, create one independent project directory under 
   deck-drafts/
     <YYYY-MM-DD>/
       <deck-title-slug>/
-        storyline.md        # Ordered action titles, coverage map and core/appendix plan
-        briefs.yaml         # Page briefs with analytical content budgets
+        storyline.md        # Provisional, then evidence-reconciled titles and page coverage
+        briefs.yaml         # analysis_plan, page briefs and delivery_readiness
         evidence.json       # Fact and calculation table used by the deck
         research-log.md     # Queries, source decisions, rejected evidence and open gaps
         pages/              # page_NN.py modules for page-module assembly mode
@@ -41,17 +41,58 @@ Directory naming rules:
 | Workflow point | Required state action |
 |---|---|
 | Project start | Create `<private-state-root>/deck-drafts/<YYYY-MM-DD>/<deck-title-slug>/` |
-| Step 2 Storyline complete | Write `storyline.md` including coverage map and appendix plan |
+| Step 1 problem framing | Start `analysis_plan` inside `briefs.yaml` with decision question, issues and falsifiable hypotheses |
+| Step 2 provisional Storyline complete | Write `storyline.md` including page coverage and appendix plan; review problem coverage separately |
 | Step 3 Exhibit Plan complete | Write `briefs.yaml` with content-density fields |
-| Step 4 Evidence Research in progress | Maintain `research-log.md`, `evidence.json` and `assumptions.md` |
-| Step 4 Evidence Research complete | Resolve or visibly classify all evidence gaps |
-| Step 5 confirmation / automatic execution gate | Freeze a baseline snapshot, preferably via git commit in the private state repo or by copying current state into `baseline/` |
+| Step 4 Evidence Research in progress | Maintain `analysis_plan`, `research-log.md`, `evidence.json` and `assumptions.md`; revise provisional titles as findings change |
+| Step 4 Evidence Research complete | Reconcile hypothesis status, support/counter IDs, dispositions, page mappings and research stopping rationales |
+| Step 5 confirmation / automatic execution gate | Pass `qa_briefs.py --stage freeze` with facts and manual review, then snapshot current state into `baseline/`; a private-state commit may also record the version |
 | Step 6 page generation | Write page modules into `pages/page_NN.py`; write generated PPTX or delivery reference into `output/` |
 | Step 7 / Step 8 QA complete | Record QA result, density checks and relevant notes in `changelog.md` or delivery notes |
+| After freeze and rendering | Prepare Q&A and update private `delivery_readiness` against actual pages; record only evidenced communication and keep dissent visible |
 
 ## Freeze semantics
 
-A brief is considered frozen only when a baseline snapshot exists in the private draft directory. In page-module assembly mode, subagents may read the frozen baseline but must not mutate it. Any change after baseline freeze must go through `references/revision-loop.md`.
+A brief is frozen only after evidence reconciliation, the freeze-stage QA gate and main-agent review, followed by a baseline snapshot in the private draft directory. Do not freeze the storyline before research.
+
+```bash
+python scripts/qa_briefs.py <private-draft-dir>/briefs.yaml \
+  --facts <private-draft-dir>/evidence.json \
+  --stage freeze \
+  --json
+```
+
+The default `--stage research` check is for drafts and preserves partial planning; it is not permission to freeze. Freeze requires facts for analytical pages and an `analysis_plan` for non-exempt core pages, as specified in `references/problem-framing.md`. Title and benchmark completion rules are in `references/exhibit-planning.md`.
+
+In page-module assembly mode, subagents may read the frozen baseline but must not mutate it. Any change after baseline freeze must go through `references/revision-loop.md`: rerun the freeze gate on the updated current draft, retain the immutable baseline, and record the new version. A structural pass does not prove research sufficiency, sponsor agreement or client readiness.
+
+## Analytical and delivery records
+
+Keep `analysis_plan` at the top level of `briefs.yaml`, alongside `pages`. Its issues and hypotheses describe problem coverage; hypothesis `page_ids` provide the canonical page mapping. Maintain evidence dependencies rather than copying hypothesis IDs into every page brief. Research task records may be retained in `analysis_plan.research_tasks` alongside the actual query history in `research-log.md`.
+
+Recommendation and roadmap briefs may include `implementation_check`; see `references/exhibit-planning.md`. Do not invent prior client attempts, verified blockers or assigned owners when discovery has not happened.
+
+Keep a deck-level `delivery_readiness` mapping inside `briefs.yaml` or other state in the same private draft directory. Record stakeholder groups and decision rights, likely objections, `linked_pages`, `evidence_ids`, responses/appendix backup, `pre_read_status` and `unresolved_dissent`. This is a manually reviewed preparation record, not an additional automatic readiness gate.
+
+Fictional preparation example; the empty evidence list and pending responses deliberately show unfinished work:
+
+```yaml
+delivery_readiness:
+  preparation_status: pending
+  stakeholder_groups:
+    - group: Fictional operations sponsor
+      decision_rights: "Unconfirmed; decision-rights discovery not requested"
+      likely_objections:
+        - Can the team absorb pilot work without reducing service?
+      linked_pages: [6, 9]
+      evidence_ids: []
+      response: "Pending capacity validation; do not promise available capacity"
+      appendix_backup: A3
+      pre_read_status: not_sent
+      unresolved_dissent: "Not requested; stakeholder views are unknown"
+```
+
+Use `pre_read_status: not_sent`, `shared` or `reviewed`; only user-provided evidence of the corresponding communication justifies the latter two. `pending` or `not_requested` is honest for preparation/discovery, not a claim of agreement. Preserve the basis for any recorded communication. A stakeholder need not agree: dissent remains visible with its decision impact and response. These records neither authorize contacting people nor sending a deck.
 
 ## Evidence fact table schema
 
@@ -147,15 +188,18 @@ The page brief should reference evidence IDs rather than free-text source descri
 `research-log.md` should capture:
 
 - page and claim being researched;
+- linked hypothesis IDs, decision impact, priority and its rationale;
 - support query and counter-evidence query;
+- actual executed queries and their outcomes, not only planned searches;
 - sources reviewed;
 - source selected and why;
 - sources rejected and why;
 - unresolved definition conflicts;
 - remaining evidence gaps;
+- reversal condition, must-resolve unknowns, research budget and stopping reason/rationale;
 - resulting changes to storyline, action title or caveat.
 
-The research log should not be pasted into the deck, but it makes the evidence trail reproducible and prevents later agents from repeating low-value searches.
+The research log should not be pasted into the deck, but it makes the evidence trail reproducible and prevents later agents from repeating low-value searches. Preserve rejected-source decisions. Research budgets are planning assumptions, not facts; `data_unavailable` and `budget_exhausted` do not establish successful research. See `references/orchestration.md` for task fields and escalation rules.
 
 ## Storage discipline
 
